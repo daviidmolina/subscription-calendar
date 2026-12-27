@@ -10,14 +10,14 @@ import { Spiral } from '../calendar/Spiral';
 export function Welcome() {
   const { now, startDemo, startEmpty } = useApp();
   return (
-    <main className="mx-auto flex min-h-dvh max-w-[440px] flex-col justify-center gap-9 overflow-hidden px-6 pt-[max(env(safe-area-inset-top),28px)] pb-[max(env(safe-area-inset-bottom),28px)]">
+    <main className="mx-auto flex min-h-dvh max-w-[440px] flex-col justify-center gap-9 overflow-hidden lg:max-w-[960px] lg:flex-row lg:items-center lg:gap-20 px-6 pt-[max(env(safe-area-inset-top),28px)] pb-[max(env(safe-area-inset-bottom),28px)]">
       <motion.div
         aria-hidden
         inert
         initial={{ opacity: 0, y: 30, rotate: 0 }}
         animate={{ opacity: 1, y: 0, rotate: -2.5 }}
         transition={{ duration: 0.8, ease: [0.22, 0.8, 0.24, 1] }}
-        className="mx-auto w-[82%] max-w-[330px]"
+        className="welcome-cal mx-auto w-[82%] max-w-[330px] flex-none lg:mx-0 lg:w-[400px] lg:max-w-none"
       >
         <div className="cal">
           <div className="cal-sizer">
@@ -31,7 +31,7 @@ export function Welcome() {
         <h1 className="text-[34px] leading-[1.08] font-semibold tracking-[-0.045em]">Tus suscripciones,<br />al día.</h1>
         <p className="mt-3 text-[17px] leading-relaxed text-ink-2">Mira qué se renueva, cuándo y cuánto te queda por pagar. Todo se guarda solo en este dispositivo.</p>
         <div className="mt-7 grid gap-3">
-          <Button onClick={startDemo}>Probar con datos de demostración</Button>
+          <Button className="whitespace-nowrap max-[340px]:text-[15px]" onClick={startDemo}>Probar con datos de demostración</Button>
           <Button tone="soft" onClick={startEmpty}>Empezar desde cero</Button>
         </div>
       </motion.div>

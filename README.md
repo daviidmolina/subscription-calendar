@@ -2,6 +2,8 @@
 
 **Suscripciones y próximos cargos en un calendario de espiral.** Aplicación web instalable, en español, que responde de un vistazo a cuánto queda por pagar este mes, cuál es el próximo cargo y cuánto habrá que pagar el siguiente.
 
+**[Probar la aplicación](https://subscription-calendar-elm.pages.dev)** · Incluye datos de demostración y no hace falta registrarse.
+
 ![Pantalla principal en escritorio](docs/capturas/escritorio.png)
 
 | Claro | Oscuro | Estadísticas | Widgets |
