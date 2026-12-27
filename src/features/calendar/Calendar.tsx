@@ -84,6 +84,8 @@ export function Calendar() {
 
   useEffect(() => () => running.current?.stop(), []);
 
+  // Lee el mes más reciente para no perder pulsaciones muy seguidas.
+  const step = (delta: number) => setMonth(useApp.getState().month + delta);
   const width = () => root.current?.clientWidth ?? 360;
   const onPan = (_: PointerEvent, info: PanInfo) => {
     const dx = info.offset.x;
@@ -141,14 +143,14 @@ export function Calendar() {
           </motion.div>
           <Spiral />
           <div className="cal-controls">
-            <IconButton label="Mes anterior" onClick={() => setMonth(month - 1)}><ChevronLeft size={23} /></IconButton>
+            <IconButton label="Mes anterior" onClick={() => step(-1)}><ChevronLeft size={23} /></IconButton>
             <button
               type="button"
               className="press h-11 min-w-0 flex-1 rounded-xl"
               aria-label={`${capitalize(name)}. Elegir mes y año`}
               onClick={() => open({ type: 'month' })}
             />
-            <IconButton label="Mes siguiente" onClick={() => setMonth(month + 1)}><ChevronRight size={23} /></IconButton>
+            <IconButton label="Mes siguiente" onClick={() => step(1)}><ChevronRight size={23} /></IconButton>
           </div>
         </div>
       </motion.div>

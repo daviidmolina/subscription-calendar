@@ -10,7 +10,7 @@ import { Spiral } from '../calendar/Spiral';
 export function Welcome() {
   const { now, startDemo, startEmpty } = useApp();
   return (
-    <main className="mx-auto flex min-h-dvh max-w-[440px] flex-col justify-center gap-9 overflow-hidden lg:max-w-[960px] lg:flex-row lg:items-center lg:gap-20 px-6 pt-[max(env(safe-area-inset-top),28px)] pb-[max(env(safe-area-inset-bottom),28px)]">
+    <main className="welcome mx-auto flex min-h-dvh max-w-[440px] flex-col justify-center gap-9 overflow-hidden lg:max-w-[960px] lg:flex-row lg:items-center lg:gap-20 px-6 pt-[max(env(safe-area-inset-top),28px)] pb-[max(env(safe-area-inset-bottom),28px)]">
       <motion.div
         aria-hidden
         inert

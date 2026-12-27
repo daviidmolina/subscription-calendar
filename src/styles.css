@@ -94,6 +94,8 @@
 @layer base {
   html {
     background: var(--desk);
+    /* El foco del teclado nunca queda debajo de la barra inferior. */
+    scroll-padding-bottom: 110px;
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
   }
@@ -375,7 +377,11 @@ button.cal-day:active {
 /* Hoy, rodeado a lápiz rojo */
 .cal-pencil {
   position: absolute;
-  inset: -0.32em -0.44em;
+  /* Medidas explícitas: Safari ignora los márgenes de `inset` al dimensionar un SVG. */
+  top: -0.32em;
+  left: -0.44em;
+  width: calc(100% + 0.88em);
+  height: calc(100% + 0.64em);
   color: var(--accent);
   overflow: visible;
 }
@@ -435,17 +441,39 @@ button.cal-day:active {
 }
 @media (max-width: 1023px) and (max-height: 800px) {
   .welcome-cal {
-    zoom: 0.76;
+    --k: 0.76;
+  }
+  .welcome-cal .cal-sizer {
+    height: 340px;
+  }
+  /* Escala con `transform`: Safari no aplica `zoom` a las medidas relativas al contenedor. */
+  .welcome-cal .cal {
+    transform: scale(var(--k));
+    transform-origin: 50% 0;
+    margin-bottom: calc((var(--k) - 1) * 340px);
   }
 }
 @media (max-width: 1023px) and (max-height: 690px) {
   .welcome-cal {
-    zoom: 0.56;
+    --k: 0.56;
   }
 }
 @media (max-width: 1023px) and (max-height: 600px) {
   .welcome-cal {
-    zoom: 0.44;
+    --k: 0.44;
+  }
+}
+/* Móvil en horizontal: calendario y texto, uno al lado del otro. */
+@media (min-width: 640px) and (max-width: 1023px) and (max-height: 500px) {
+  .welcome {
+    flex-direction: row;
+    align-items: center;
+    gap: 40px;
+    max-width: 760px;
+  }
+  .welcome-cal {
+    --k: 0.8;
+    flex: 0 0 300px;
   }
 }
 

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { useApp } from '@/data/store';
 import type { PlainDate } from '@/domain/types';
 
 /** Paneles que pueden abrirse. Se apilan: el formulario se abre encima del día o de la lista. */
@@ -19,7 +20,11 @@ interface PanelState {
 
 export const usePanels = create<PanelState>((set) => ({
   panels: [],
-  open: (panel) => set((s) => ({ panels: [...s.panels.filter((p) => p.type !== panel.type), panel] })),
+  open: (panel) => {
+    // Un aviso anterior no debe tapar los controles del panel que se abre.
+    useApp.getState().dismissToast();
+    set((s) => ({ panels: [...s.panels.filter((p) => p.type !== panel.type), panel] }));
+  },
   close: (type) => set((s) => ({ panels: s.panels.filter((p) => p.type !== type) })),
   closeAll: () => set({ panels: [] }),
 }));
