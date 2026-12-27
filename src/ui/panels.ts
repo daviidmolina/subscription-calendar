@@ -1,0 +1,28 @@
+import { create } from 'zustand';
+import type { PlainDate } from '@/domain/types';
+
+/** Paneles que pueden abrirse. Se apilan: el formulario se abre encima del día o de la lista. */
+export type Panel =
+  | { type: 'day'; date: PlainDate }
+  | { type: 'month' }
+  | { type: 'manage' }
+  | { type: 'settings' }
+  | { type: 'catalog' }
+  | { type: 'form'; subscriptionId?: string; name?: string; serviceId?: string };
+
+interface PanelState {
+  panels: Panel[];
+  open: (panel: Panel) => void;
+  close: (type: Panel['type']) => void;
+  closeAll: () => void;
+}
+
+export const usePanels = create<PanelState>((set) => ({
+  panels: [],
+  open: (panel) => set((s) => ({ panels: [...s.panels.filter((p) => p.type !== panel.type), panel] })),
+  close: (type) => set((s) => ({ panels: s.panels.filter((p) => p.type !== type) })),
+  closeAll: () => set({ panels: [] }),
+}));
+
+export const usePanel = <T extends Panel['type']>(type: T) =>
+  usePanels((s) => s.panels.find((p) => p.type === type) as Extract<Panel, { type: T }> | undefined);

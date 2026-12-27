@@ -1,0 +1,125 @@
+import { X } from 'lucide-react';
+import { AnimatePresence, motion, useDragControls, useReducedMotion } from 'motion/react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { useKeyboardInset } from './hooks';
+
+const FOCUSABLE = 'a[href],button:not(:disabled),input:not(:disabled),select,summary,[tabindex="0"]';
+/** Paneles abiertos, del más antiguo al más reciente. Solo el último atiende al teclado. */
+const stack: string[] = [];
+
+interface Props {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  /** Contenido a la izquierda del título, por ejemplo un botón de volver. */
+  leading?: ReactNode;
+  /** Zona fija al pie, siempre visible. */
+  footer?: ReactNode;
+  children: ReactNode;
+}
+
+/** Panel inferior al estilo de iOS: se arrastra para cerrar, atrapa el foco y respeta el teclado. */
+export function Sheet({ open, onClose, title, leading, footer, children }: Props) {
+  const id = useId();
+  const panel = useRef<HTMLDivElement>(null);
+  const drag = useDragControls();
+  const calm = useReducedMotion();
+  const keyboard = useKeyboardInset();
+  const close = useRef(onClose);
+  close.current = onClose;
+
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.activeElement as HTMLElement | null;
+    stack.push(id);
+    const root = document.getElementById('root')!;
+    root.inert = true;
+    document.documentElement.style.overflow = 'hidden';
+    if (!panel.current?.contains(document.activeElement)) panel.current?.focus({ preventScroll: true });
+
+    const onKey = (event: KeyboardEvent) => {
+      if (stack.at(-1) !== id) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        close.current();
+      } else if (event.key === 'Tab' && panel.current) {
+        const items = [...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((e) => e.offsetParent);
+        const first = items[0];
+        const last = items.at(-1);
+        const active = document.activeElement;
+        if (event.shiftKey && (active === first || active === panel.current)) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && active === last) {
+          event.preventDefault();
+          first?.focus();
+        }
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      stack.splice(stack.indexOf(id), 1);
+      if (stack.length === 0) {
+        root.inert = false;
+        document.documentElement.style.overflow = '';
+      }
+      previous?.focus({ preventScroll: true });
+    };
+  }, [open, id]);
+
+  return createPortal(
+    <AnimatePresence>
+      {open && (
+        <div className="fixed inset-0 z-40 flex items-end justify-center sm:items-center sm:p-6">
+          <motion.div
+            className="absolute inset-0 bg-(--scrim)"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            onClick={onClose}
+          />
+          <motion.div
+            ref={panel}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={`${id}-title`}
+            tabIndex={-1}
+            className="relative flex w-full max-w-[520px] flex-col overflow-hidden rounded-t-[28px] bg-raised shadow-float outline-none sm:rounded-[28px]"
+            style={{ marginBottom: keyboard, maxHeight: `calc(100dvh - ${keyboard}px - max(env(safe-area-inset-top), 12px) - 12px)` }}
+            initial={calm ? { opacity: 0 } : { y: '100%', opacity: 1 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={calm ? { opacity: 0 } : { y: '110%', transition: { duration: 0.26, ease: [0.5, 0, 0.8, 0.4] } }}
+            transition={{ type: 'spring', stiffness: 380, damping: 38, mass: 0.9 }}
+            drag="y"
+            dragControls={drag}
+            dragListener={false}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0.02, bottom: 0.9 }}
+            onDragEnd={(_, info) => (info.offset.y > 110 || info.velocity.y > 550) && onClose()}
+          >
+            <div className="flex-none touch-none pt-2" onPointerDown={(e) => !(e.target as Element).closest('button') && drag.start(e)}>
+              <div className="mx-auto h-[5px] w-9 rounded-full bg-fill-2 sm:invisible" />
+              <div className="grid grid-cols-[44px_1fr_44px] items-center px-3 pt-1 pb-2">
+                <div>{leading}</div>
+                <h2 id={`${id}-title`} className="truncate text-center text-[17px] font-semibold tracking-[-0.015em]">{title}</h2>
+                <button type="button" onClick={onClose} aria-label="Cerrar" className="press grid size-11 place-items-center">
+                  <span className="grid size-[30px] place-items-center rounded-full bg-fill text-ink-2"><X size={17} strokeWidth={2.4} /></span>
+                </button>
+              </div>
+            </div>
+            <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 ${footer ? 'pb-4' : 'pb-[max(env(safe-area-inset-bottom),24px)]'}`}>
+              {children}
+            </div>
+            {footer && (
+              <div className="flex-none border-t border-line px-5 pt-3 pb-[max(env(safe-area-inset-bottom),16px)]">{footer}</div>
+            )}
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>,
+    document.body,
+  );
+}

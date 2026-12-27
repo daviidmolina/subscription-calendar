@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es-ES">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Al día</title>
+    <meta name="claude:search" content="Aplicación en español para llevar las suscripciones al día. Un calendario de espiral muestra qué servicio se renueva cada día, cuánto queda por pagar este mes y los próximos cargos. Incluye estadísticas, widgets, modo oscuro y datos de demostración." />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Tus suscripciones y sus próximos cargos, en un calendario. Sin registro y sin conexión bancaria." />
+    <meta name="theme-color" content="#efedea" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Al día" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <script>
+      // Aplica el tema antes de pintar para evitar destellos.
+      try {
+        var t = localStorage.getItem('al-dia:theme');
+        var dark = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.mode = dark ? 'dark' : 'light';
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

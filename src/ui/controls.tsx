@@ -1,0 +1,79 @@
+import { motion } from 'motion/react';
+import { useId, type ButtonHTMLAttributes, type ReactNode } from 'react';
+
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { tone?: 'solid' | 'soft' | 'danger' };
+
+export function Button({ tone = 'solid', className = '', type = 'button', ...props }: ButtonProps) {
+  const tones = {
+    solid: 'bg-solid text-on-solid disabled:opacity-35',
+    soft: 'bg-fill text-ink hover:bg-fill-2',
+    danger: 'bg-fill text-accent hover:bg-fill-2',
+  };
+  return (
+    <button
+      type={type}
+      className={`press inline-flex min-h-12 items-center justify-center gap-2 rounded-[15px] px-5 text-[16px] font-semibold tracking-[-0.01em] ${tones[tone]} ${className}`}
+      {...props}
+    />
+  );
+}
+
+export function IconButton({ label, children, className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      className={`press grid size-11 place-items-center rounded-full text-ink-2 hover:bg-fill hover:text-ink ${className}`}
+      {...props}
+    >
+      {children}
+    </button>
+  );
+}
+
+interface SegmentedProps<T extends string> {
+  label: string;
+  value: T;
+  options: { value: T; label: ReactNode }[];
+  onChange: (value: T) => void;
+}
+
+/** Selector segmentado con radios nativos: funciona con flechas y lectores de pantalla. */
+export function Segmented<T extends string>({ label, value, options, onChange }: SegmentedProps<T>) {
+  const id = useId();
+  return (
+    <div role="radiogroup" aria-label={label} className="flex rounded-[13px] bg-fill p-[3px]">
+      {options.map((option) => (
+        <label key={option.value} className="relative flex-1 cursor-pointer text-center">
+          <input
+            type="radio"
+            name={id}
+            className="peer sr-only"
+            checked={value === option.value}
+            onChange={() => onChange(option.value)}
+          />
+          {value === option.value && (
+            <motion.span
+              layoutId={id}
+              className="absolute inset-0 rounded-[10px] bg-raised shadow-[0_1px_3px_rgb(0_0_0/0.14)] dark:bg-fill-2"
+              transition={{ type: 'spring', stiffness: 500, damping: 38 }}
+            />
+          )}
+          <span className="relative flex min-h-[38px] items-center justify-center gap-1.5 rounded-[10px] px-2 text-[14px] font-medium text-ink-2 peer-checked:text-ink peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
+            {option.label}
+          </span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
+export function SectionTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <h2 className="text-[21px] font-semibold tracking-[-0.025em]">{children}</h2>
+      {aside}
+    </div>
+  );
+}
