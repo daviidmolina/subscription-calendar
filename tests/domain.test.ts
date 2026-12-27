@@ -7,7 +7,7 @@ import { BackupError, createBackup, parseBackup } from '@/domain/backup';
 import { chargeDate, chargesInMonth, formatCharge, groupByDay, nextCharges, summarizeMonth } from '@/domain/charges';
 import { daysInMonth, monthIndex, relativeDay, toIso, weekdayOf } from '@/domain/date';
 import { applyContent, contentOf, isOwnCost, isPaid, markPaid, mergeContent, ownCents, partOf, readContent, sameContent, type GroupContent, type GroupItem, type Member } from '@/domain/groups';
-import { formatEuros, parseEuros } from '@/domain/money';
+import { formatEuros, parseEuros, typeAmount } from '@/domain/money';
 import { computeStats } from '@/domain/stats';
 import { GLYPHS } from '@/ui/glyphs';
 import type { Subscription } from '@/domain/types';
@@ -50,6 +50,17 @@ describe('fechas', () => {
 });
 
 describe('importes', () => {
+  it('el teclado numérico nunca deja un importe mal formado', () => {
+    const type = (keys: string, from = '') => [...keys].reduce((value, key) => typeAmount(value, key === '<' ? 'back' : key), from);
+    expect(type('17,99')).toBe('17,99');
+    expect(type('17,995')).toBe('17,99');
+    expect(type(',5')).toBe('0,5');
+    expect(type('007')).toBe('7');
+    expect(type('1,,2')).toBe('1,2');
+    expect(type('<')).toBe('');
+    expect(type('<<<<', '1.234,50')).toBe('123');
+    expect(parseEuros(type('99999999999999'))).not.toBeNull();
+  });
   it('lee formatos europeos sin coma flotante', () => {
     const cases: [string, number | null][] = [
       ['13,99', 1399], ['13.99', 1399], ['1.234,50', 123450], ['1.234', 123400], ['1234', 123400], ['12,5 €', 1250], ['0,29', 29],

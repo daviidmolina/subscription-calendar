@@ -116,6 +116,31 @@ export function useKeyboardArea(): VisibleArea | null {
   return area;
 }
 
+const isIosTouch = typeof CSS !== 'undefined' && CSS.supports('-webkit-touch-callout', 'none');
+
+/**
+ * Al enfocar un campo, iOS desplaza la página entera para dejarlo a la vista y se lleva el panel con ella.
+ * Durante ese instante se le hace creer que el campo está arriba del todo; después se desplaza solo el contenido.
+ */
+export function keepPanelStill(field: HTMLElement, scroller: HTMLElement): void {
+  const reveal = () => {
+    const box = field.getBoundingClientRect();
+    const view = scroller.getBoundingClientRect();
+    if (box.bottom > view.bottom - 12) scroller.scrollTop += box.bottom - view.bottom + 12;
+    else if (box.top < view.top) scroller.scrollTop -= view.top - box.top + 12;
+  };
+  // Un campo de solo lectura no saca el teclado, así que la página no se mueve.
+  if (isIosTouch && !(field as HTMLInputElement).readOnly) {
+    field.style.transform = 'translateY(-2000px)';
+    requestAnimationFrame(() => (field.style.transform = ''));
+  }
+  // El alto del panel cambia cuando termina de salir el teclado.
+  window.setTimeout(() => document.activeElement === field && reveal(), 400);
+}
+
+/** Con pantalla táctil, enfocar un campo saca el teclado y tapa medio panel: se espera a que la persona lo toque. */
+export const canAutoFocus = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
 export type Route = 'calendario' | 'estadisticas' | 'widgets';
 const readRoute = (): Route => {
   const hash = window.location.hash.slice(1);

@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronRight, Users } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Plus, Users } from 'lucide-react';
 import { useState } from 'react';
 import { createGroup, joinGroup, peekGroup } from '@/data/groups';
 import { readCode } from '@/data/groupsApi';
@@ -16,7 +16,7 @@ export function GroupsPanel() {
   const groups = useApp((s) => s.groups);
   const demo = useApp((s) => s.settings.demo);
   return (
-    <Sheet open={!!panel} onClose={() => close('groups')} title="Grupos">
+    <Sheet tall open={!!panel} onClose={() => close('groups')} title="Grupos">
       {demo ? (
         <p className="py-6 text-center text-[16px] leading-relaxed text-ink-2">Estás con los datos de demostración. Elige «Empezar de cero» en Ajustes para crear un grupo o unirte a uno.</p>
       ) : (
@@ -41,7 +41,7 @@ export function GroupsPanel() {
               Lo que apunte una persona del grupo lo ven todas, y en tus totales solo suma tu parte. El resto de tus gastos no sale de este dispositivo.
             </p>
           )}
-          <AddGroup knownName={groups[0]?.members.find((m) => m.id === groups[0]!.me)?.name ?? ''} />
+          <AddGroup key={groups.length} knownName={groups[0]?.members.find((m) => m.id === groups[0]!.me)?.name ?? ''} />
         </>
       )}
     </Sheet>
@@ -52,6 +52,9 @@ function AddGroup({ knownName }: { knownName: string }) {
   const { open } = usePanels();
   const showToast = useApp((s) => s.showToast);
   const { busy, error, setError, run } = useAction();
+  const groups = useApp((s) => s.groups);
+  /** Con grupos ya creados, el formulario se abre a propósito: a la vista parecía un paso pendiente. */
+  const [expanded, setExpanded] = useState(groups.length === 0);
   const [mode, setMode] = useState<'create' | 'join'>('create');
   const [name, setName] = useState('');
   const [ownName, setOwnName] = useState(knownName);
@@ -66,6 +69,8 @@ function AddGroup({ knownName }: { knownName: string }) {
   };
   const create = () => {
     if (!cleanName(name)) return setError('Escribe el nombre del grupo.');
+    const key = (text: string) => cleanName(text).toLocaleLowerCase('es');
+    if (groups.some((g) => key(g.name) === key(name))) return setError(`Ya tienes un grupo «${cleanName(name)}». Ábrelo en la lista o usa otro nombre.`);
     if (!cleanName(ownName)) return setError('Escribe tu nombre para que los demás sepan quién eres.');
     void run(async () => {
       const id = await createGroup(name, ownName);
@@ -90,6 +95,9 @@ function AddGroup({ knownName }: { knownName: string }) {
   };
   const message = <p role="alert" className="min-h-6 px-1 text-[14px] text-accent">{error}</p>;
 
+  if (!expanded) {
+    return <Button tone="soft" className="w-full" onClick={() => setExpanded(true)}><Plus size={18} />Añadir otro grupo</Button>;
+  }
   if (found) {
     return (
       <div className="space-y-3">
@@ -137,8 +145,8 @@ function AddGroup({ knownName }: { knownName: string }) {
       />
       {mode === 'create' ? (
         <>
-          <input aria-label="Nombre del grupo" placeholder="Nombre del grupo, por ejemplo Casa" value={name} maxLength={30} onChange={(e) => setName(e.target.value)} className={inputClass} />
-          <input aria-label="Tu nombre" placeholder="Tu nombre" autoComplete="given-name" value={ownName} maxLength={30} onChange={(e) => setOwnName(e.target.value)} className={inputClass} />
+          <input aria-label="Nombre del grupo" placeholder="Nombre del grupo, por ejemplo Casa" value={name} maxLength={30} autoComplete="off" onChange={(e) => { setName(e.target.value); setError(null); }} className={inputClass} />
+          <input aria-label="Tu nombre" placeholder="Tu nombre" autoComplete="off" value={ownName} maxLength={30} onChange={(e) => { setOwnName(e.target.value); setError(null); }} className={inputClass} />
           <Button type="submit" className="w-full" disabled={busy}>Crear grupo</Button>
         </>
       ) : (
