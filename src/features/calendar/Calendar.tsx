@@ -1,11 +1,13 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { animate, motion, useMotionValue, useReducedMotion, useTransform, type PanInfo } from 'motion/react';
+import { animate, useMotionValue, useTransform, type PanInfo } from 'motion/react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useApp } from '@/data/store';
 import { capitalize, monthName, yearOf, type MonthIndex } from '@/domain/date';
 import type { PlainDate } from '@/domain/types';
 import { IconButton } from '@/ui/controls';
+import { useCalm } from '@/ui/hooks';
 import { usePanels } from '@/ui/panels';
+import { motion } from '@/ui/motion';
 import { MonthPage } from './MonthPage';
 import { Spiral } from './Spiral';
 
@@ -26,7 +28,7 @@ export function Calendar() {
   const subscriptions = useApp((s) => s.subscriptions);
   const now = useApp((s) => s.now);
   const open = usePanels((s) => s.open);
-  const calm = useReducedMotion();
+  const calm = useCalm();
 
   const root = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(month);
@@ -41,7 +43,9 @@ export function Calendar() {
   const lift = useTransform(progress, (p) => (turnRef.current && turnRef.current.to < turnRef.current.from ? 1 - p : p));
   const rotateX = useTransform(lift, [0, 1], [0, 96]);
   const opacity = useTransform(lift, [0, 0.9, 1], [1, 1, 0]);
-  const fade = useTransform(lift, [0, 1], [1, 0]);
+  // Sin movimiento: el contenido se funde con el papel y el nuevo mes aparece después, sin textos superpuestos.
+  const swap = useTransform(lift, (v) => (v < 0.5 ? 1 : 0));
+  const veil = useTransform(progress, [0, 0.45, 0.55, 1], [0, 1, 1, 0]);
   const shadeTop = useTransform(lift, [0, 1], [0, 0.85]);
   const shadeUnder = useTransform(lift, [0, 1], [0.9, 0]);
 
@@ -54,7 +58,7 @@ export function Calendar() {
   const settle = useCallback((forward: boolean) => {
     running.current?.stop();
     running.current = animate(progress, forward ? 1 : 0, {
-      ...TURN,
+      ...(calm ? { duration: 0.3, ease: 'linear' as const } : TURN),
       onComplete: () => {
         const done = turnRef.current;
         if (done) setShown(forward ? done.to : done.from);
@@ -62,7 +66,7 @@ export function Calendar() {
         begin(null);
       },
     });
-  }, [begin, progress]);
+  }, [begin, calm, progress]);
 
   // Cualquier cambio de mes (flechas, selector, «Hoy», estadísticas) acaba aquí.
   useLayoutEffect(() => {
@@ -126,32 +130,34 @@ export function Calendar() {
           <div className="cal-edge" />
           <div className="cal-edge" />
           <div className="cal-shadow" />
-          {under !== null && (
-            <div key={under} className="cal-page" inert>
-              <MonthPage month={under} {...page} />
-              <motion.div className="cal-shade" style={{ opacity: shadeUnder }} />
-            </div>
-          )}
-          <motion.div
-            key={top}
-            className="cal-page"
-            style={turn ? (calm ? { opacity: fade } : { rotateX, opacity }) : { rotateX: 0, opacity: 1 }}
-            inert={turn !== null}
-          >
-            <MonthPage month={top} {...page} />
-            {turn && <motion.div className="cal-shade" style={{ opacity: calm ? 0 : shadeTop }} />}
-          </motion.div>
+          {/* Cada hoja conserva su clave al pasar de debajo a encima: así no se vuelve a dibujar al terminar. */}
+          {(under === null ? [top] : [under, top]).map((m) => {
+            const turning = turn !== null && m === top;
+            return (
+              <motion.div
+                key={m}
+                className="cal-page"
+                style={turning ? (calm ? { rotateX: 0, opacity: swap } : { rotateX, opacity }) : { rotateX: 0, opacity: 1 }}
+                inert={turn !== null}
+              >
+                <MonthPage month={m} {...page} />
+                {turn && !calm && <motion.div className="cal-shade" style={{ opacity: turning ? shadeTop : shadeUnder }} />}
+              </motion.div>
+            );
+          })}
+          {turn && calm && <motion.div className="cal-veil" style={{ opacity: veil }} />}
           <Spiral />
-          <div className="cal-controls">
-            <IconButton label="Mes anterior" onClick={() => step(-1)}><ChevronLeft size={23} /></IconButton>
-            <button
-              type="button"
-              className="press h-11 min-w-0 flex-1 rounded-xl"
-              aria-label={`${capitalize(name)}. Elegir mes y año`}
-              onClick={() => open({ type: 'month' })}
-            />
-            <IconButton label="Mes siguiente" onClick={() => step(1)}><ChevronRight size={23} /></IconButton>
-          </div>
+        </div>
+        {/* Fuera de la escena 3D: las flechas no desaparecen detrás de la hoja que gira. */}
+        <div className="cal-controls">
+          <IconButton label="Mes anterior" onClick={() => step(-1)}><ChevronLeft size={23} /></IconButton>
+          <button
+            type="button"
+            className="press h-11 min-w-0 flex-1 rounded-xl"
+            aria-label={`${capitalize(name)}. Elegir mes y año`}
+            onClick={() => open({ type: 'month' })}
+          />
+          <IconButton label="Mes siguiente" onClick={() => step(1)}><ChevronRight size={23} /></IconButton>
         </div>
       </motion.div>
       <p className="sr-only" aria-live="polite">{capitalize(name)}</p>

@@ -1,7 +1,8 @@
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useApp } from '@/data/store';
+import { motion } from '@/ui/motion';
 
 export function ToastHost() {
   const toast = useApp((s) => s.toast);

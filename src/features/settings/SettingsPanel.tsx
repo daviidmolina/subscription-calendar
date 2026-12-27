@@ -3,9 +3,9 @@ import { useRef, type ReactNode } from 'react';
 import { demoSubscriptions } from '@/data/demo';
 import { useApp } from '@/data/store';
 import { BackupError, parseBackup } from '@/domain/backup';
-import type { ThemePreference } from '@/domain/types';
+import type { MotionPreference, ThemePreference } from '@/domain/types';
 import { Segmented } from '@/ui/controls';
-import { isEmbedded } from '@/ui/hooks';
+import { isEmbedded, useSystemCalm } from '@/ui/hooks';
 import { usePanel, usePanels } from '@/ui/panels';
 import { Sheet } from '@/ui/Sheet';
 import { exportBackup } from './files';
@@ -17,6 +17,7 @@ export function SettingsPanel() {
   const { settings, subscriptions, now, storageOk, changeSettings, replaceAll, showToast } = useApp();
   const file = useRef<HTMLInputElement>(null);
   const install = useInstall();
+  const systemCalm = useSystemCalm();
 
   const save = async () => {
     if (await exportBackup(subscriptions)) showToast('Copia de seguridad guardada');
@@ -45,6 +46,24 @@ export function SettingsPanel() {
               { value: 'auto', label: <><MonitorSmartphone size={15} />Auto</> },
               { value: 'light', label: <><Sun size={15} />Claro</> },
               { value: 'dark', label: <><Moon size={15} />Oscuro</> },
+            ]}
+          />
+        </div>
+      </Group>
+
+      <Group
+        title="Animaciones"
+        note={systemCalm && settings.motion === 'auto' ? 'Tu dispositivo tiene activado «Reducir movimiento». Elige «Completas» para ver pasar las hojas del calendario.' : undefined}
+      >
+        <div className="p-3">
+          <Segmented<MotionPreference>
+            label="Animaciones"
+            value={settings.motion}
+            onChange={(motion) => changeSettings({ motion })}
+            options={[
+              { value: 'auto', label: 'Auto' },
+              { value: 'full', label: 'Completas' },
+              { value: 'reduced', label: 'Reducidas' },
             ]}
           />
         </div>

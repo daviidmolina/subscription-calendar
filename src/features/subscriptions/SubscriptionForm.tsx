@@ -1,5 +1,5 @@
 import { ArrowLeft, Check, ChevronDown, Pause, Pipette, Play, Trash2 } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence } from 'motion/react';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { getService, recognizeService, SERVICES } from '@/data/catalog';
 import { useApp } from '@/data/store';
@@ -12,6 +12,7 @@ import { Button, Segmented } from '@/ui/controls';
 import { GLYPHS } from '@/ui/glyphs';
 import { usePanel, usePanels, type Panel } from '@/ui/panels';
 import { Sheet } from '@/ui/Sheet';
+import { motion } from '@/ui/motion';
 
 const COLORS = ['#c2412d', '#d97706', '#b08900', '#3f8f3a', '#0f8f83', '#2272d1', '#5b52cf', '#a43fa0', '#cf3d74', '#66615b'];
 type FormPanel = Extract<Panel, { type: 'form' }>;

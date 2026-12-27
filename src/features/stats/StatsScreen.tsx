@@ -1,5 +1,5 @@
 import { ArrowRight, ChevronDown } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence } from 'motion/react';
 import { useMemo, useState } from 'react';
 import { CATEGORIES, type CategoryId } from '@/data/catalog';
 import { useApp } from '@/data/store';
@@ -12,6 +12,7 @@ import { Button, SectionTitle } from '@/ui/controls';
 import { goTo, useMode } from '@/ui/hooks';
 import { usePanels } from '@/ui/panels';
 import { RollingAmount } from '@/ui/RollingAmount';
+import { motion } from '@/ui/motion';
 
 const ORDER = Object.keys(CATEGORIES) as CategoryId[];
 const percent = new Intl.NumberFormat('es-ES', { style: 'percent', maximumFractionDigits: 0 });

@@ -1,5 +1,5 @@
 import { Pause, Play, Plus } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence } from 'motion/react';
 import { useApp } from '@/data/store';
 import { MONTHS } from '@/domain/date';
 import { formatEuros } from '@/domain/money';
@@ -8,6 +8,7 @@ import { BrandIcon } from '@/ui/BrandIcon';
 import { Button, IconButton } from '@/ui/controls';
 import { usePanel, usePanels } from '@/ui/panels';
 import { Sheet } from '@/ui/Sheet';
+import { motion } from '@/ui/motion';
 
 const describe = (s: Subscription) => (s.cadence === 'monthly' ? `Día ${s.day} de cada mes` : `Cada ${s.day} de ${MONTHS[s.month - 1]}`);
 

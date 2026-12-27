@@ -1,8 +1,9 @@
 import { X } from 'lucide-react';
-import { AnimatePresence, motion, useDragControls, useReducedMotion } from 'motion/react';
+import { AnimatePresence, useDragControls } from 'motion/react';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { useKeyboardInset } from './hooks';
+import { motion } from '@/ui/motion';
+import { useCalm, useKeyboardInset } from './hooks';
 
 const FOCUSABLE = 'a[href],button:not(:disabled),input:not(:disabled),select,summary,[tabindex="0"]';
 /** Paneles abiertos, del más antiguo al más reciente. Solo el último atiende al teclado. */
@@ -24,7 +25,7 @@ export function Sheet({ open, onClose, title, leading, footer, children }: Props
   const id = useId();
   const panel = useRef<HTMLDivElement>(null);
   const drag = useDragControls();
-  const calm = useReducedMotion();
+  const calm = useCalm();
   const keyboard = useKeyboardInset();
   const close = useRef(onClose);
   close.current = onClose;
@@ -78,7 +79,7 @@ export function Sheet({ open, onClose, title, leading, footer, children }: Props
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.25 }}
+            transition={{ duration: calm ? 0.16 : 0.25 }}
             onClick={onClose}
           />
           <motion.div
@@ -87,12 +88,12 @@ export function Sheet({ open, onClose, title, leading, footer, children }: Props
             aria-modal="true"
             aria-labelledby={`${id}-title`}
             tabIndex={-1}
-            className="relative flex w-full max-w-[520px] flex-col overflow-hidden rounded-t-[28px] bg-raised shadow-float outline-none sm:rounded-[28px]"
+            className="relative flex w-full max-w-[520px] flex-col overflow-hidden transition-[margin-bottom,max-height] duration-250 ease-out rounded-t-[28px] bg-raised shadow-float outline-none sm:rounded-[28px]"
             style={{ marginBottom: keyboard, maxHeight: `calc(100dvh - ${keyboard}px - max(env(safe-area-inset-top), 12px) - 12px)` }}
             initial={calm ? { opacity: 0 } : { y: '100%', opacity: 1 }}
             animate={{ y: 0, opacity: 1 }}
             exit={calm ? { opacity: 0 } : { y: '110%', transition: { duration: 0.26, ease: [0.5, 0, 0.8, 0.4] } }}
-            transition={{ type: 'spring', stiffness: 380, damping: 38, mass: 0.9 }}
+            transition={calm ? { duration: 0.16 } : { type: 'spring', stiffness: 380, damping: 38, mass: 0.9 }}
             drag="y"
             dragControls={drag}
             dragListener={false}

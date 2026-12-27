@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { useApp } from '@/data/store';
 
 export function useMedia(query: string): boolean {
@@ -23,6 +23,24 @@ export function useMode(): 'light' | 'dark' {
   }, readMode);
 }
 
+/** Si el dispositivo pide «Reducir movimiento». */
+export const useSystemCalm = () => useMedia('(prefers-reduced-motion: reduce)');
+
+/** Si hay que evitar el movimiento, según los ajustes de la aplicación o los del dispositivo. */
+export function useCalm(): boolean {
+  const motion = useApp((s) => s.settings.motion);
+  const system = useSystemCalm();
+  return motion === 'auto' ? system : motion === 'reduced';
+}
+
+/** Traslada la preferencia de movimiento a la hoja de estilos. */
+export function useMotionSync(): void {
+  const calm = useCalm();
+  useLayoutEffect(() => {
+    document.documentElement.toggleAttribute('data-calm', calm);
+  }, [calm]);
+}
+
 /** Aplica el tema elegido, o el del dispositivo, con un fundido cuando el navegador lo admite. */
 export function useThemeSync(): void {
   const ready = useApp((s) => s.ready);
@@ -41,7 +59,7 @@ export function useThemeSync(): void {
       const color = mode === 'dark' ? '#121110' : '#efedea';
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
     };
-    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const calm = document.documentElement.hasAttribute('data-calm');
     if (readMode() === mode || calm || !document.startViewTransition) apply();
     else document.startViewTransition(apply);
   }, [ready, theme, systemDark]);

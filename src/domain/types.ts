@@ -26,10 +26,13 @@ export interface Subscription {
 export type SubscriptionDraft = Omit<Subscription, 'id' | 'createdAt' | 'paused'>;
 
 export type ThemePreference = 'auto' | 'light' | 'dark';
+/** `auto` respeta «Reducir movimiento» del dispositivo. */
+export type MotionPreference = 'auto' | 'full' | 'reduced';
 export type WidgetDesign = 'papel' | 'tinta' | 'rojo';
 
 export interface Settings {
   theme: ThemePreference;
+  motion: MotionPreference;
   widgetDesign: WidgetDesign;
   onboarded: boolean;
   demo: boolean;

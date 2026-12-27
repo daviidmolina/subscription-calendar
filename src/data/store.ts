@@ -35,7 +35,7 @@ interface State {
   dismissToast: () => void;
 }
 
-const DEFAULTS: Settings = { theme: 'auto', widgetDesign: 'papel', onboarded: false, demo: false };
+const DEFAULTS: Settings = { theme: 'auto', motion: 'auto', widgetDesign: 'papel', onboarded: false, demo: false };
 
 const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('al-dia');
 /** `randomUUID` solo existe en contextos seguros; al probar por red local no está disponible. */

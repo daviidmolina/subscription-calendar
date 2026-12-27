@@ -431,6 +431,13 @@ button.cal-day:active {
   background: linear-gradient(to bottom, rgb(50 38 26 / 0.02), rgb(50 38 26 / 0.3));
   pointer-events: none;
 }
+.cal-veil {
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
+  background: var(--paper);
+  pointer-events: none;
+}
 [data-mode='dark'] .cal-shade {
   background: linear-gradient(to bottom, rgb(0 0 0 / 0.05), rgb(0 0 0 / 0.65));
 }
@@ -525,16 +532,16 @@ button.cal-day:active {
   transition: transform 0.75s cubic-bezier(0.2, 0.85, 0.2, 1);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  ::before,
-  ::after,
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation-duration: 0.01ms !important;
-    animation-delay: 0s !important;
-    transition-duration: 0.01ms !important;
-  }
+/* «Reducir movimiento», según los ajustes de la aplicación o del dispositivo (useMotionSync). */
+[data-calm] *,
+[data-calm] ::before,
+[data-calm] ::after,
+[data-calm]::view-transition-old(root),
+[data-calm]::view-transition-new(root) {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0s !important;
 }
 
 /* ---------- Widgets ---------- */

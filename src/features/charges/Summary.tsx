@@ -1,11 +1,12 @@
 import { ArrowRight, Undo2 } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence } from 'motion/react';
 import { useMemo } from 'react';
 import { useApp } from '@/data/store';
 import { summarizeMonth } from '@/domain/charges';
 import { capitalize, monthIndexOf, monthName, yearOf } from '@/domain/date';
 import { formatEuros } from '@/domain/money';
 import { RollingAmount } from '@/ui/RollingAmount';
+import { motion } from '@/ui/motion';
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 

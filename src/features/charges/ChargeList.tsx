@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence } from 'motion/react';
 import { useMemo } from 'react';
 import { useApp } from '@/data/store';
 import { nextCharges, summarizeMonth } from '@/domain/charges';
@@ -9,6 +9,7 @@ import type { Charge, PlainDate } from '@/domain/types';
 import { BrandIcon } from '@/ui/BrandIcon';
 import { Button, SectionTitle } from '@/ui/controls';
 import { usePanels } from '@/ui/panels';
+import { motion } from '@/ui/motion';
 
 export function ChargeList() {
   const { subscriptions, month, now } = useApp();

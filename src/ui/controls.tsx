@@ -1,5 +1,5 @@
-import { motion } from 'motion/react';
 import { useId, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { motion } from '@/ui/motion';
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { tone?: 'solid' | 'soft' | 'danger' };
 

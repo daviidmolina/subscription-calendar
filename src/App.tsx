@@ -1,5 +1,5 @@
 import { CalendarDays, ChartNoAxesColumn, LayoutGrid, List, Moon, Plus, Settings2, Sun, type LucideIcon } from 'lucide-react';
-import { motion, MotionConfig } from 'motion/react';
+import { MotionConfig } from 'motion/react';
 import { useEffect } from 'react';
 import { useApp } from '@/data/store';
 import { Calendar } from '@/features/calendar/Calendar';
@@ -16,21 +16,24 @@ import { SubscriptionForm } from '@/features/subscriptions/SubscriptionForm';
 import { StandaloneWidget } from '@/features/widgets/StandaloneWidget';
 import { WidgetsScreen } from '@/features/widgets/WidgetsScreen';
 import { IconButton } from '@/ui/controls';
-import { useMode, useRoute, useThemeSync, useTodaySync, type Route } from '@/ui/hooks';
+import { useCalm, useMode, useMotionSync, useRoute, useThemeSync, useTodaySync, type Route } from '@/ui/hooks';
 import { usePanels } from '@/ui/panels';
 import { ToastHost } from '@/ui/ToastHost';
+import { motion } from '@/ui/motion';
 
 const params = new URLSearchParams(window.location.search);
 const widget = params.get('widget');
 
 export function App() {
+  useMotionSync();
   useThemeSync();
   useTodaySync();
+  const calm = useCalm();
   const ready = useApp((s) => s.ready);
   const onboarded = useApp((s) => s.settings.onboarded);
   if (!ready) return null;
   if (widget === 'small' || widget === 'medium' || widget === 'large') return <StandaloneWidget size={widget} />;
-  return <MotionConfig reducedMotion="user">{onboarded ? <Shell /> : <Welcome />}</MotionConfig>;
+  return <MotionConfig reducedMotion={calm ? 'always' : 'never'}>{onboarded ? <Shell /> : <Welcome />}</MotionConfig>;
 }
 
 function Shell() {

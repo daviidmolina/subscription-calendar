@@ -1,10 +1,10 @@
-import { motion } from 'motion/react';
 import { useApp } from '@/data/store';
 import { demoSubscriptions } from '@/data/demo';
 import { monthIndexOf } from '@/domain/date';
 import { Button } from '@/ui/controls';
 import { MonthPage } from '../calendar/MonthPage';
 import { Spiral } from '../calendar/Spiral';
+import { motion } from '@/ui/motion';
 
 /** Primera visita: el propio calendario explica el producto. */
 export function Welcome() {

@@ -1,5 +1,4 @@
 import { ExternalLink } from 'lucide-react';
-import { motion } from 'motion/react';
 import { useMemo } from 'react';
 import { useApp } from '@/data/store';
 import { monthIndexOf } from '@/domain/date';
@@ -7,6 +6,7 @@ import type { WidgetDesign } from '@/domain/types';
 import { buildWidgetSnapshot } from '@/domain/widgetSnapshot';
 import { Segmented } from '@/ui/controls';
 import { goTo, isEmbedded } from '@/ui/hooks';
+import { motion } from '@/ui/motion';
 import { Widget, type WidgetSize } from './Widget';
 
 const SIZES: { size: WidgetSize; name: string; grid: string; width: string; popup: string }[] = [

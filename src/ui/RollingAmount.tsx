@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { formatEuros } from '@/domain/money';
+import { useCalm } from './hooks';
 
 const DIGITS = '0123456789'.split('');
 
 /** Importe cuyas cifras ruedan hasta su nuevo valor. */
 export function RollingAmount({ cents, className = '' }: { cents: number; className?: string }) {
+  const calm = useCalm();
   // Arranca en cero para que las cifras rueden también al abrir la aplicación.
-  const [rolled, setRolled] = useState(false);
+  const [rolled, setRolled] = useState(calm);
   useEffect(() => {
     const frame = requestAnimationFrame(() => setRolled(true));
     return () => cancelAnimationFrame(frame);
