@@ -117,5 +117,8 @@ export function searchServices(text: string): Service[] {
 }
 
 export function categoryOf(subscription: Subscription): CategoryId {
-  return subscription.icon.kind === 'brand' ? (getService(subscription.icon.id)?.category ?? 'otros') : 'otros';
+  const { icon, name } = subscription;
+  // Con un icono propio, el nombre sigue diciendo de qué servicio se trata.
+  const service = icon.kind === 'brand' ? getService(icon.id) : recognizeService(name);
+  return service?.category ?? 'otros';
 }

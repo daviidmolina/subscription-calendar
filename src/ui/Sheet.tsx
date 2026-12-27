@@ -3,7 +3,7 @@ import { AnimatePresence, useDragControls } from 'motion/react';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from '@/ui/motion';
-import { useCalm, useKeyboardInset } from './hooks';
+import { useCalm, useKeyboardArea } from './hooks';
 
 const FOCUSABLE = 'a[href],button:not(:disabled),input:not(:disabled),select,summary,[tabindex="0"]';
 /** Paneles abiertos, del más antiguo al más reciente. Solo el último atiende al teclado. */
@@ -17,16 +17,18 @@ interface Props {
   leading?: ReactNode;
   /** Zona fija al pie, siempre visible. */
   footer?: ReactNode;
+  /** Ocupa siempre todo el alto en el móvil, para que el contenido no salte al salir el teclado. */
+  tall?: boolean;
   children: ReactNode;
 }
 
 /** Panel inferior al estilo de iOS: se arrastra para cerrar, atrapa el foco y respeta el teclado. */
-export function Sheet({ open, onClose, title, leading, footer, children }: Props) {
+export function Sheet({ open, onClose, title, leading, footer, tall, children }: Props) {
   const id = useId();
   const panel = useRef<HTMLDivElement>(null);
   const drag = useDragControls();
   const calm = useCalm();
-  const keyboard = useKeyboardInset();
+  const area = useKeyboardArea();
   const close = useRef(onClose);
   close.current = onClose;
 
@@ -73,9 +75,12 @@ export function Sheet({ open, onClose, title, leading, footer, children }: Props
   return createPortal(
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-40 flex items-end justify-center sm:items-center sm:p-6">
+        <div
+          className="fixed inset-x-0 z-40 flex items-end justify-center sm:items-center sm:p-6"
+          style={area ? { top: area.top, height: area.height } : { top: 0, bottom: 0 }}
+        >
           <motion.div
-            className="absolute inset-0 bg-(--scrim)"
+            className="fixed inset-0 bg-(--scrim)"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -88,8 +93,8 @@ export function Sheet({ open, onClose, title, leading, footer, children }: Props
             aria-modal="true"
             aria-labelledby={`${id}-title`}
             tabIndex={-1}
-            className="relative flex w-full max-w-[520px] flex-col overflow-hidden transition-[margin-bottom,max-height] duration-250 ease-out rounded-t-[28px] bg-raised shadow-float outline-none sm:rounded-[28px]"
-            style={{ marginBottom: keyboard, maxHeight: `calc(100dvh - ${keyboard}px - max(env(safe-area-inset-top), 12px) - 12px)` }}
+            className={`relative flex w-full max-w-[520px] flex-col overflow-hidden rounded-t-[28px] bg-raised shadow-float outline-none sm:rounded-[28px] ${tall ? 'max-sm:h-full' : ''}`}
+            style={{ maxHeight: 'calc(100% - max(env(safe-area-inset-top), 12px) - 12px)' }}
             initial={calm ? { opacity: 0 } : { y: '100%', opacity: 1 }}
             animate={{ y: 0, opacity: 1 }}
             exit={calm ? { opacity: 0 } : { y: '110%', transition: { duration: 0.26, ease: [0.5, 0, 0.8, 0.4] } }}
@@ -115,7 +120,7 @@ export function Sheet({ open, onClose, title, leading, footer, children }: Props
               {children}
             </div>
             {footer && (
-              <div className="flex-none border-t border-line px-5 pt-3 pb-[max(env(safe-area-inset-bottom),16px)]">{footer}</div>
+              <div className={`flex-none border-t border-line px-5 pt-3 ${area ? 'pb-3' : 'pb-[max(env(safe-area-inset-bottom),16px)]'}`}>{footer}</div>
             )}
           </motion.div>
         </div>

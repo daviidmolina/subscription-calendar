@@ -28,6 +28,7 @@ export function SubscriptionForm() {
   return (
     <Sheet
       open={!!panel}
+      tall
       onClose={() => close('form')}
       title={panel?.subscriptionId ? 'Editar suscripción' : 'Nueva suscripción'}
       leading={
@@ -251,7 +252,7 @@ function Fields({ formId, panel, existing, onValid }: FieldsProps) {
             </label>
           </div>
           <p className="pt-3 pb-2 text-[14px] text-ink-2">Icono</p>
-          <div className="grid max-h-[212px] grid-cols-6 gap-1 overflow-y-auto overscroll-contain p-0.5">
+          <div className="grid grid-cols-6 gap-1 p-0.5">
             {([
               { kind: 'initial' } as const,
               ...Object.keys(GLYPHS).map((id) => ({ kind: 'glyph', id }) as const),

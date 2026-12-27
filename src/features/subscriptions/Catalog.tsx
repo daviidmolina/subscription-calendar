@@ -9,7 +9,7 @@ export function Catalog() {
   const panel = usePanel('catalog');
   const close = usePanels((s) => s.close);
   return (
-    <Sheet open={!!panel} onClose={() => close('catalog')} title="Nueva suscripción">
+    <Sheet tall open={!!panel} onClose={() => close('catalog')} title="Nueva suscripción">
       <CatalogContent />
     </Sheet>
   );

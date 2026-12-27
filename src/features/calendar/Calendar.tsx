@@ -43,9 +43,9 @@ export function Calendar() {
   const lift = useTransform(progress, (p) => (turnRef.current && turnRef.current.to < turnRef.current.from ? 1 - p : p));
   const rotateX = useTransform(lift, [0, 1], [0, 96]);
   const opacity = useTransform(lift, [0, 0.9, 1], [1, 1, 0]);
-  // Sin movimiento: el contenido se funde con el papel y el nuevo mes aparece después, sin textos superpuestos.
+  // Sin movimiento: el mes cambia de una vez, suavizado por un velo que nunca llega a dejar la hoja en blanco.
   const swap = useTransform(lift, (v) => (v < 0.5 ? 1 : 0));
-  const veil = useTransform(progress, [0, 0.45, 0.55, 1], [0, 1, 1, 0]);
+  const veil = useTransform(progress, [0, 0.5, 1], [0, 0.55, 0]);
   const shadeTop = useTransform(lift, [0, 1], [0, 0.85]);
   const shadeUnder = useTransform(lift, [0, 1], [0.9, 0]);
 
@@ -58,7 +58,7 @@ export function Calendar() {
   const settle = useCallback((forward: boolean) => {
     running.current?.stop();
     running.current = animate(progress, forward ? 1 : 0, {
-      ...(calm ? { duration: 0.3, ease: 'linear' as const } : TURN),
+      ...(calm ? { duration: 0.2, ease: 'linear' as const } : TURN),
       onComplete: () => {
         const done = turnRef.current;
         if (done) setShown(forward ? done.to : done.from);

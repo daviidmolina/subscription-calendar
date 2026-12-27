@@ -540,8 +540,10 @@ button.cal-day:active {
 [data-calm]::view-transition-new(root) {
   animation-duration: 0.01ms !important;
   animation-delay: 0s !important;
-  transition-duration: 0.01ms !important;
-  transition-delay: 0s !important;
+  transition: none !important;
+}
+[data-switching] * {
+  transition: none !important;
 }
 
 /* ---------- Widgets ---------- */

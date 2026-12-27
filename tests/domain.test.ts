@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { recognizeService, searchServices, SERVICES } from '@/data/catalog';
+import { categoryOf, recognizeService, searchServices, SERVICES } from '@/data/catalog';
 import { demoSubscriptions } from '@/data/demo';
 import { BackupError, createBackup, parseBackup } from '@/domain/backup';
 import { chargeDate, chargesInMonth, groupByDay, nextCharges, summarizeMonth } from '@/domain/charges';
@@ -114,6 +114,11 @@ describe('copia de seguridad', () => {
 });
 
 describe('catálogo', () => {
+  it('conserva la categoría del servicio aunque se cambie su icono', () => {
+    const icon = { kind: 'glyph', id: 'gym' } as const;
+    expect(categoryOf(sub({ name: 'Spotify', icon }))).toBe(recognizeService('Spotify')!.category);
+    expect(categoryOf(sub({ name: 'Gimnasio', icon }))).toBe('otros');
+  });
   it('tiene logotipo local para cada servicio', () => {
     for (const s of SERVICES) expect(s.logo, s.id).toContain('<svg');
     expect(new Set(SERVICES.map((s) => s.id)).size).toBe(SERVICES.length);

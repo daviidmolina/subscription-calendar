@@ -55,7 +55,11 @@ export function useThemeSync(): void {
       /* Sin almacenamiento, el tema se resuelve igualmente en cada visita. */
     }
     const apply = () => {
-      document.documentElement.dataset.mode = mode;
+      const root = document.documentElement;
+      // Los colores cambian de golpe: con transiciones, el texto se confunde un instante con el fondo.
+      root.toggleAttribute('data-switching', true);
+      root.dataset.mode = mode;
+      requestAnimationFrame(() => requestAnimationFrame(() => root.removeAttribute('data-switching')));
       const color = mode === 'dark' ? '#121110' : '#efedea';
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
     };
@@ -81,16 +85,27 @@ export function useTodaySync(): void {
   }, [refresh]);
 }
 
-/** Alto ocupado por el teclado en pantalla, para que los paneles queden siempre por encima. */
-export function useKeyboardInset(): number {
-  const [inset, setInset] = useState(0);
+interface VisibleArea {
+  top: number;
+  height: number;
+}
+
+/**
+ * Zona de la pantalla que deja libre el teclado, o `null` si no hay teclado. Safari, además de reducirla,
+ * puede desplazarla para enseñar el campo activo, así que hay que seguir también su posición.
+ */
+export function useKeyboardArea(): VisibleArea | null {
+  const [area, setArea] = useState<VisibleArea | null>(null);
   useEffect(() => {
     const viewport = window.visualViewport;
     if (!viewport) return;
     const update = () => {
-      const hidden = window.innerHeight - viewport.height - viewport.offsetTop;
-      setInset(viewport.scale === 1 && hidden > 80 ? hidden : 0);
+      // El desplazamiento no cuenta para saber si hay teclado: solo el alto que falta.
+      const open = viewport.scale === 1 && window.innerHeight - viewport.height > 80;
+      const next = open ? { top: Math.round(viewport.offsetTop), height: Math.round(viewport.height) } : null;
+      setArea((current) => (current?.top === next?.top && current?.height === next?.height ? current : next));
     };
+    update();
     viewport.addEventListener('resize', update);
     viewport.addEventListener('scroll', update);
     return () => {
@@ -98,7 +113,7 @@ export function useKeyboardInset(): number {
       viewport.removeEventListener('scroll', update);
     };
   }, []);
-  return inset;
+  return area;
 }
 
 export type Route = 'calendario' | 'estadisticas' | 'widgets';
