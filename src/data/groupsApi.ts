@@ -8,7 +8,9 @@ export const newCode = () => grouped([...crypto.getRandomValues(new Uint8Array(2
 
 /** Encuentra el código aunque se pegue el mensaje entero, en minúsculas o sin guiones. */
 export function readCode(text: string): string | null {
-  const found = /(?<![a-z0-9])[a-z0-9]{5}([\s-]?[a-z0-9]{5}){3}(?![a-z0-9])/i.exec(text.trim())?.[0];
+  const matches = text.match(/(?<![a-z0-9])[a-z0-9]{5}([\s-]?[a-z0-9]{5}){3}(?![a-z0-9])/gi);
+  // En la invitación el código va al final; delante puede haber un nombre de grupo que se le parezca.
+  const found = matches?.at(-1);
   const code = found?.toUpperCase().replace(/[\s-]/g, '').replaceAll('O', '0').replace(/[IL]/g, '1');
   return code && !code.includes('U') ? grouped(code) : null;
 }

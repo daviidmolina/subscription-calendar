@@ -11,7 +11,7 @@ export function ToastHost() {
 
   useEffect(() => {
     if (!toast || held) return;
-    const timer = window.setTimeout(dismiss, toast.undo ? 7000 : 2400);
+    const timer = window.setTimeout(dismiss, toast.undo ? 7000 : Math.max(2400, toast.message.length * 75));
     return () => window.clearTimeout(timer);
   }, [toast, held, dismiss]);
 
@@ -25,7 +25,7 @@ export function ToastHost() {
         {toast && (
           <motion.div
             key={toast.id}
-            className="pointer-events-auto flex min-h-12 max-w-full items-center gap-1 rounded-full bg-solid pr-1.5 pl-5 text-[15px] font-medium text-on-solid shadow-float"
+            className="pointer-events-auto flex min-h-12 max-w-full items-center gap-1 rounded-[24px] bg-solid pr-1.5 pl-5 text-[15px] font-medium text-on-solid shadow-float"
             initial={{ opacity: 0, y: 16, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.97 }}
@@ -33,11 +33,11 @@ export function ToastHost() {
             onPointerEnter={() => setHeld(true)}
             onPointerLeave={() => setHeld(false)}
           >
-            <span className="truncate pr-3">{toast.message}</span>
+            <span className="line-clamp-4 min-w-0 py-2.5 pr-3 leading-snug break-words">{toast.message}</span>
             {toast.undo && (
               <button
                 type="button"
-                className="press min-h-10 rounded-full bg-on-solid/15 px-4 font-semibold"
+                className="press min-h-10 flex-none rounded-full bg-on-solid/15 px-4 font-semibold"
                 onFocus={() => setHeld(true)}
                 onBlur={() => setHeld(false)}
                 onClick={() => {

@@ -6,7 +6,7 @@ import { demoSubscriptions } from '@/data/demo';
 import { BackupError, createBackup, parseBackup } from '@/domain/backup';
 import { chargeDate, chargesInMonth, formatCharge, groupByDay, nextCharges, summarizeMonth } from '@/domain/charges';
 import { daysInMonth, monthIndex, relativeDay, toIso, weekdayOf } from '@/domain/date';
-import { applyContent, contentOf, isOwnCost, isPaid, markPaid, mergeContent, ownCents, partOf, readContent, sameContent, type GroupContent, type GroupItem, type Member } from '@/domain/groups';
+import { applyContent, cleanName, contentOf, isOwnCost, isPaid, markPaid, mergeContent, ownCents, partOf, readContent, rebaseDraft, sameContent, type GroupContent, type GroupItem, type Member } from '@/domain/groups';
 import { formatEuros, parseEuros, typeAmount } from '@/domain/money';
 import { computeStats } from '@/domain/stats';
 import { GLYPHS } from '@/ui/glyphs';
@@ -296,6 +296,18 @@ describe('grupos', () => {
       for (const p of phones) expect(sameContent(p.local, server)).toBe(true);
     }
   });
+  it('al guardar el formulario no deshace lo que ha llegado del grupo mientras estaba abierto', () => {
+    const { id: _id, createdAt: _createdAt, paused: _paused, ...opened } = sub({ name: 'Luz', amountCents: 5000, day: 3, month: 1 });
+    const current = { ...opened, amountCents: 6200, day: 9 };
+    // Aquí solo se cambia el nombre; el mes que propone el formulario en un pago mensual no cuenta.
+    expect(rebaseDraft(opened, current, { ...opened, name: 'Luz de casa', month: 12 })).toMatchObject({ name: 'Luz de casa', amountCents: 6200, day: 9, month: 1, estimated: false });
+    expect(rebaseDraft(opened, current, { ...opened, amountCents: 7000, estimated: true })).toMatchObject({ amountCents: 7000, day: 9, estimated: true });
+    expect(rebaseDraft(opened, opened, { ...opened, cadence: 'yearly', month: 6 })).toMatchObject({ cadence: 'yearly', day: 3, month: 6 });
+  });
+  it('un nombre recortado se lee igual que se escribió', () => {
+    const name = cleanName(`${'a'.repeat(29)} bcd`);
+    expect(cleanName(name)).toBe(name);
+  });
   it('rechaza el contenido entero si algo no se entiende', () => {
     expect(readContent(JSON.parse(JSON.stringify(content)))).toEqual(content);
     expect(readContent({ ...content, items: [...content.items, { id: 'x' }] })).toBeNull();
@@ -311,6 +323,7 @@ describe('grupos', () => {
     expect(await groupId(code)).toMatch(/^[0-9a-f]{24}$/);
     for (const text of [code, code.toLowerCase(), code.replaceAll('-', ''), ` ${code}\n`, `Únete a «Casa» en Al día (https://subscription-calendar-elm.pages.dev). Entra en Ajustes › Grupos y pega este código: ${code}`])
       expect(readCode(text)).toBe(code);
+    expect(readCode(`Únete a «Perro gatos raton leche». Pega este código: ${code}`)).toBe(code);
     for (const text of ['', 'hola', code.slice(0, -1), `${code}7`]) expect(readCode(text)).toBeNull();
   });
   it('la copia conserva el reparto, y las anteriores se leen como personales', () => {

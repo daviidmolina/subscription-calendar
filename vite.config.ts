@@ -17,7 +17,8 @@ export default defineConfig(({ mode }) => ({
     VitePWA({
       disable: mode === 'artifact',
       registerType: 'autoUpdate',
-      injectRegister: 'script-defer',
+      // El registro y el momento de actualizar se deciden en src/update.ts.
+      injectRegister: null,
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],

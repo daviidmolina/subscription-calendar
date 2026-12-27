@@ -1,6 +1,6 @@
 import { CalendarDays, ChartNoAxesColumn, LayoutGrid, List, Moon, Plus, Settings2, Sun, type LucideIcon } from 'lucide-react';
 import { MotionConfig } from 'motion/react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useApp } from '@/data/store';
 import { Calendar } from '@/features/calendar/Calendar';
 import { DayPanel } from '@/features/calendar/DayPanel';
@@ -17,9 +17,10 @@ import { ManagePanel } from '@/features/subscriptions/ManagePanel';
 import { SubscriptionForm } from '@/features/subscriptions/SubscriptionForm';
 import { StandaloneWidget } from '@/features/widgets/StandaloneWidget';
 import { WidgetsScreen } from '@/features/widgets/WidgetsScreen';
-import { IconButton } from '@/ui/controls';
+import { Button, IconButton } from '@/ui/controls';
 import { useCalm, useMode, useMotionSync, useRoute, useThemeSync, useTodaySync, type Route } from '@/ui/hooks';
 import { usePanels } from '@/ui/panels';
+import { Notice } from './Recovery';
 import { ToastHost } from '@/ui/ToastHost';
 import { motion } from '@/ui/motion';
 
@@ -32,8 +33,19 @@ export function App() {
   useTodaySync();
   const calm = useCalm();
   const ready = useApp((s) => s.ready);
+  const loadFailed = useApp((s) => s.loadFailed);
+  const [unsaved, setUnsaved] = useState(false);
   const onboarded = useApp((s) => s.settings.onboarded);
   if (!ready) return null;
+  if (loadFailed && !unsaved) {
+    return (
+      <Notice title="No se han podido abrir tus datos">
+        <p>Este navegador no deja leer lo guardado ahora mismo. Si ya usabas Al día aquí, no se ha borrado nada: suele arreglarse al volver a intentarlo.</p>
+        <Button onClick={() => window.location.reload()}>Reintentar</Button>
+        <Button tone="soft" onClick={() => setUnsaved(true)}>Continuar sin guardar</Button>
+      </Notice>
+    );
+  }
   if (widget === 'small' || widget === 'medium' || widget === 'large') return <StandaloneWidget size={widget} />;
   return <MotionConfig reducedMotion={calm ? 'always' : 'never'}>{onboarded ? <Shell /> : <Welcome />}</MotionConfig>;
 }

@@ -3,7 +3,7 @@ import { monthIndexOf, today, type MonthIndex } from '@/domain/date';
 import { applyContent, contentOf, type Group } from '@/domain/groups';
 import type { PlainDate, Settings, Subscription, SubscriptionDraft } from '@/domain/types';
 import { buildWidgetSnapshot } from '@/domain/widgetSnapshot';
-import { loadAll, saveAll } from './db';
+import { loadAll, protectStorage, saveAll } from './db';
 import { demoSubscriptions } from './demo';
 
 export interface Toast {
@@ -16,6 +16,8 @@ interface State {
   ready: boolean;
   /** Falso si el navegador impide guardar (por ejemplo, en algunos modos privados). */
   storageOk: boolean;
+  /** Los datos guardados no se han podido leer. Mientras dure, no se escribe nada encima de ellos. */
+  loadFailed: boolean;
   subscriptions: Subscription[];
   settings: Settings;
   /** Grupos con los que se sincronizan gastos. */
@@ -51,11 +53,18 @@ const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastCh
 export const newId = () => crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 let toastId = 0;
 let saving: Promise<void> = Promise.resolve();
+/** Cuenta los cambios de esta ventana, para que una lectura más lenta nunca los pise. */
+let revision = 0;
+/** Se resuelve cuando no queda nada por guardar. */
+export const saved = () => saving;
 
 export const useApp = create<State>((set, get) => {
   /** Aplica un cambio, lo guarda y avisa a las demás ventanas abiertas. */
   const commit = (change: Partial<Pick<State, 'subscriptions' | 'settings' | 'groups'>>) => {
     set(change);
+    revision++;
+    // Sin haber leído lo que había, guardar lo borraría.
+    if (get().loadFailed) return;
     const { subscriptions, settings, groups } = get();
     saving = saving
       .then(() => saveAll(subscriptions, settings, groups))
@@ -70,6 +79,7 @@ export const useApp = create<State>((set, get) => {
   return {
     ready: false,
     storageOk: true,
+    loadFailed: false,
     subscriptions: [],
     settings: DEFAULTS,
     groups: [],
@@ -95,6 +105,7 @@ export const useApp = create<State>((set, get) => {
       };
       commit({ subscriptions: [...get().subscriptions, subscription] });
       get().showToast(`Has añadido ${draft.name}`);
+      if (!get().settings.demo) void protectStorage();
     },
     update: (id, draft) => {
       // Al entrar en un grupo estrena identificador: el antiguo puede existir en otro móvil, por ejemplo tras pasarse una copia.
@@ -154,14 +165,24 @@ export const useApp = create<State>((set, get) => {
 
 export async function hydrate(): Promise<void> {
   try {
-    const { subscriptions, settings, groups } = await loadAll();
-    useApp.setState({ subscriptions, settings: { ...DEFAULTS, ...settings }, groups, ready: true, storageOk: true });
+    for (;;) {
+      await saving;
+      const before = revision;
+      const { subscriptions, settings, groups } = await loadAll();
+      if (before !== revision) continue;
+      useApp.setState({ subscriptions, settings: { ...DEFAULTS, ...settings }, groups, ready: true, storageOk: true, loadFailed: false });
+      if (subscriptions.length > 0 && !settings.demo) void protectStorage();
+      return;
+    }
   } catch {
-    useApp.setState({ ready: true, storageOk: false });
+    // Si ya se había leído antes, lo que hay en pantalla sigue siendo válido.
+    if (!useApp.getState().ready) useApp.setState({ ready: true, storageOk: false, loadFailed: true });
   }
 }
 
-channel?.addEventListener('message', () => void hydrate());
+channel?.addEventListener('message', () => {
+  if (!useApp.getState().loadFailed) void hydrate();
+});
 
 declare global {
   interface Window {

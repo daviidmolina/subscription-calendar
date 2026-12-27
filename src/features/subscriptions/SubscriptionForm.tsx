@@ -1,12 +1,12 @@
 import { ArrowLeft, Check, Pause, Pipette, Play, Trash2 } from 'lucide-react';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { getBill } from '@/data/bills';
 import { getService, recognizeBill, recognizeService, SERVICES } from '@/data/catalog';
 import { useApp } from '@/data/store';
 import { CADENCES, isBillingMonth } from '@/domain/cadence';
 import { actualKey, chargeDate, nextCharges } from '@/domain/charges';
 import { capitalize, daysInMonth, formatDay, monthIndexOf, MONTHS, MONTHS_SHORT } from '@/domain/date';
-import { markPaid } from '@/domain/groups';
+import { markPaid, rebaseDraft } from '@/domain/groups';
 import { formatNumber, parseEuros } from '@/domain/money';
 import type { Cadence, Subscription, SubscriptionIcon } from '@/domain/types';
 import { BrandIcon } from '@/ui/BrandIcon';
@@ -22,6 +22,7 @@ import { motion } from '@/ui/motion';
 
 const COLORS = ['#c2412d', '#d97706', '#b08900', '#3f8f3a', '#0f8f83', '#2272d1', '#5b52cf', '#a43fa0', '#cf3d74', '#66615b'];
 const CADENCE_SHORT: Record<Cadence, string> = { monthly: 'Mes', bimonthly: '2 meses', quarterly: '3 meses', semiannual: '6 meses', yearly: 'Año' };
+const shareKey = (sharing?: Sharing | null) => sharing && [sharing.group, sharing.payer, sharing.shares];
 type FormPanel = Extract<Panel, { type: 'form' }>;
 
 const isReceipt = (panel?: FormPanel) =>
@@ -36,6 +37,9 @@ export function SubscriptionForm() {
   const formId = useId();
   const [valid, setValid] = useState(false);
   const pad = useAmountPad();
+  // Cada apertura estrena formulario, aunque el anterior todavía se esté cerrando.
+  const opening = useRef<{ panel?: FormPanel; count: number }>({ count: 0 });
+  if (panel && opening.current.panel !== panel) opening.current = { panel, count: opening.current.count + 1 };
   return (
     <Sheet
       open={!!panel}
@@ -55,7 +59,7 @@ export function SubscriptionForm() {
         </Button>,
       )}
     >
-      {panel && <Fields formId={formId} panel={panel} existing={existing} onValid={setValid} pad={pad} />}
+      {panel && <Fields key={opening.current.count} formId={formId} panel={panel} existing={existing} onValid={setValid} pad={pad} />}
     </Sheet>
   );
 }
@@ -73,6 +77,10 @@ function Fields({ formId, panel, existing, onValid, pad }: FieldsProps) {
   const closeAll = usePanels((s) => s.closeAll);
   const close = usePanels((s) => s.close);
 
+  /** Tal como estaba al abrir: sirve para saber qué se ha cambiado aquí y qué ha llegado mientras tanto del grupo. */
+  const [opened] = useState(existing);
+  /** Mientras el panel se cierra, un segundo toque en «Añadir» no debe añadir otra vez. */
+  const submitted = useRef(false);
   const initialService = panel.serviceId ? getService(panel.serviceId) : existing ? undefined : recognizeService(panel.name ?? '');
   const initialBill = panel.billId ? getBill(panel.billId) : existing || initialService ? undefined : recognizeBill(panel.name ?? '');
   const [name, setName] = useState(existing?.name ?? panel.name ?? '');
@@ -146,21 +154,24 @@ function Fields({ formId, panel, existing, onValid, pad }: FieldsProps) {
     if (cadence === 'yearly') setDay((d) => Math.min(d, daysInMonth(2024, value)));
   };
   const submit = () => {
+    if (submitted.current) return;
     setTouched(true);
     if (!valid || cents === null) {
       document.getElementById(`${formId}-${nameError ? 'name' : amountError ? 'amount' : 'actual'}`)?.focus();
       return;
     }
+    submitted.current = true;
     let actuals = existing?.actuals;
-    if (showReceipt) {
+    if (showReceipt && actualCents !== (receipt.cents ?? null)) {
       const { [receipt.key]: _previous, ...others } = actuals ?? {};
       actuals = actualCents === null ? others : { ...others, [receipt.key]: actualCents };
     }
     const paid = receipt ? markPaid(existing?.shared?.paid, receipt.key, paidChanges) : existing?.shared?.paid;
-    const shared = planOf(sharing, groups, existing?.shared, paid);
+    const sharingTouched = JSON.stringify(shareKey(sharing)) !== JSON.stringify(shareKey(opened?.shared));
+    const shared = planOf(existing && !sharingTouched ? (existing.shared ?? null) : sharing, groups, existing?.shared, paid);
     const draft = { name: name.trim(), amountCents: cents, cadence, day, month, icon, color, estimated, actuals, shared };
     if (existing) {
-      update(existing.id, draft);
+      update(existing.id, opened ? rebaseDraft(opened, existing, draft) : draft);
       close('form');
     } else {
       add(draft);

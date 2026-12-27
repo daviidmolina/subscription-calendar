@@ -1,5 +1,5 @@
 import { readSubscription } from './backup';
-import type { SharedPlan, Subscription } from './types';
+import type { SharedPlan, Subscription, SubscriptionDraft } from './types';
 
 export interface Member {
   /** Empieza por el momento de creación, así que ordenar por él conserva el orden en que se añadieron. */
@@ -144,6 +144,21 @@ function mergeFields<T extends object>(fields: (keyof T)[][], base: T, local: T,
   return result;
 }
 
+const DRAFT_FIELDS: (keyof SubscriptionDraft)[][] = [['name'], ['amountCents'], ['estimated'], ['cadence', 'day', 'month'], ['icon', 'color']];
+
+/**
+ * Aplica solo lo que se ha tocado en el formulario. Con él abierto puede llegar un cambio de otra persona del grupo,
+ * y guardar lo demás tal como estaba al abrirlo lo desharía. Reparto e importes reales se deciden aparte.
+ */
+export function rebaseDraft(opened: SubscriptionDraft, current: SubscriptionDraft, draft: SubscriptionDraft): SubscriptionDraft {
+  const plain = ({ name, amountCents, estimated, cadence, day, month, icon, color }: SubscriptionDraft): SubscriptionDraft => ({
+    name, amountCents, estimated: !!estimated, cadence, day, month, icon, color,
+  });
+  // En un pago mensual el mes no significa nada: que el formulario proponga otro no es un cambio.
+  const month = opened.cadence === 'monthly' && draft.cadence === 'monthly' ? opened.month : draft.month;
+  return { ...mergeFields(DRAFT_FIELDS, plain(opened), plain({ ...draft, month }), plain(current)), actuals: draft.actuals, shared: draft.shared };
+}
+
 /** Une anotación a anotación: el importe de enero de una persona no pisa el de febrero de otra. */
 function mergeRecord<T extends number>(base: Record<string, T> = {}, local: Record<string, T> = {}, remote: Record<string, T> = {}): Record<string, T> {
   const result = { ...remote };
@@ -223,7 +238,7 @@ export function applyContent(
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isId = (value: unknown): value is string => typeof value === 'string' && value.length > 0 && value.length <= 64;
-export const cleanName = (value: string, max = 30) => value.trim().replace(/\s+/g, ' ').slice(0, max);
+export const cleanName = (value: string, max = 30) => value.trim().replace(/\s+/g, ' ').slice(0, max).trim();
 
 function readShares(value: unknown): Record<string, number> | undefined {
   if (!isRecord(value)) return undefined;
