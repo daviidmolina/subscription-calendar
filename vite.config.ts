@@ -22,6 +22,8 @@ export default defineConfig(({ mode }) => ({
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // Solo la piden las vistas previas de los enlaces, nunca la aplicación.
+        globIgnores: ['compartir.png'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
       },
