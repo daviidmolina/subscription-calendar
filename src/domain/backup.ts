@@ -1,9 +1,10 @@
 import { isCadence } from './cadence';
+import { readShared } from './groups';
 import { MAX_CENTS } from './money';
 import type { Subscription, SubscriptionIcon } from './types';
 
-/** La versión 2 añade más periodicidades e importes estimados. Las copias de la versión 1 se siguen leyendo. */
-export const BACKUP_VERSION = 2;
+/** La versión 2 añade más periodicidades e importes estimados. La 3, los gastos compartidos. Las copias anteriores se siguen leyendo. */
+export const BACKUP_VERSION = 3;
 
 export interface Backup {
   app: 'al-dia';
@@ -51,12 +52,14 @@ export function readSubscription(value: unknown): Subscription | null {
   const hasMonth = isIntegerBetween(value.month, 1, 12);
   if (value.cadence !== 'monthly' && !hasMonth) return null;
   const actuals = readActuals(value.actuals);
+  const shared = readShared(value.shared);
   return {
     id: value.id,
     name,
     amountCents: value.amountCents,
     ...(value.estimated === true && { estimated: true }),
     ...(actuals && { actuals }),
+    ...(shared && { shared }),
     cadence: value.cadence,
     day: value.day,
     month: hasMonth ? (value.month as number) : 1,

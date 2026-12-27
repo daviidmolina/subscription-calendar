@@ -2,10 +2,11 @@ import { Pause, Play, Plus } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import { useApp } from '@/data/store';
 import { describeSchedule } from '@/domain/cadence';
+import { isOwnCost, ownCents } from '@/domain/groups';
 import { formatEuros } from '@/domain/money';
 import type { Subscription } from '@/domain/types';
 import { BrandIcon } from '@/ui/BrandIcon';
-import { Button, IconButton } from '@/ui/controls';
+import { Button, IconButton, SharedMark } from '@/ui/controls';
 import { usePanel, usePanels } from '@/ui/panels';
 import { Sheet } from '@/ui/Sheet';
 import { motion } from '@/ui/motion';
@@ -59,10 +60,10 @@ function Group({ title, list }: { title: string; list: Subscription[] }) {
                 <span className={s.paused ? 'opacity-45 grayscale' : ''}><BrandIcon icon={s.icon} name={s.name} color={s.color} size={40} /></span>
                 <span className="flex min-h-[64px] min-w-0 flex-1 items-center gap-3 border-b border-line group-last:border-0">
                   <span className="min-w-0 flex-1">
-                    <span className={`block truncate text-[16px] font-medium tracking-[-0.015em] ${s.paused ? 'text-ink-2' : ''}`}>{s.name}</span>
+                    <span className={`flex items-center gap-1.5 text-[16px] font-medium tracking-[-0.015em] ${s.paused ? 'text-ink-2' : ''}`}><span className="truncate">{s.name}</span><SharedMark shared={s.shared} /></span>
                     <span className="block truncate text-[14px] text-ink-2">{describeSchedule(s)}</span>
                   </span>
-                  <span className={`tnum text-[16px] font-medium ${s.paused ? 'text-ink-2' : ''}`}>{s.estimated && '≈\u00a0'}{formatEuros(s.amountCents)}</span>
+                  <span className={`tnum text-[16px] font-medium ${s.paused || !isOwnCost(s) ? 'text-ink-2' : ''}`}>{s.estimated && '≈\u00a0'}{formatEuros(isOwnCost(s) ? ownCents(s, s.amountCents) : s.amountCents)}</span>
                 </span>
               </button>
               <IconButton label={s.paused ? `Reactivar ${s.name}` : `Pausar ${s.name}`} onClick={() => setPaused(s.id, !s.paused)}>
