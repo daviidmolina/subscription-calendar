@@ -20,6 +20,7 @@
 - **Funciona sin conexión** y se instala en el móvil y en el escritorio.
 - **Catálogo de 46 servicios y 29 recibos del hogar** (luz, agua, alquiler, seguros…) que se reconocen al escribir su nombre.
 - **Recibos variables.** Cobro cada 1, 2, 3, 6 o 12 meses, con un importe estimado que se corrige recibo a recibo.
+- **Gastos de casa.** Un recibo puede ser personal o compartido: a medias, tuyo o de la otra persona. Solo suma tu parte.
 - **Widgets web en tres tamaños y tres diseños**, con un contrato de datos listo para WidgetKit y Glance.
 - **Accesible.** Teclado, lectores de pantalla, movimiento reducido y contraste AA revisado con axe en ambos modos.
 
@@ -69,6 +70,7 @@ La versión de Node se toma de `.node-version`. También sirve cualquier otro al
 - **Importes** como enteros en céntimos. Solo se divide entre 100 al pintar.
 - **Fechas** como año, mes y día, sin horas ni zonas. El día elegido (por ejemplo, 31) se guarda siempre; el ajuste al último día del mes se calcula al vuelo.
 - **Los cargos son previsiones.** Hoy cuenta como pendiente durante todo el día. Los meses pasados se calculan con las suscripciones y los importes actuales, porque no se guarda un historial de precios. La excepción son los recibos variables: el importe real anotado en un mes se conserva solo para ese mes.
+- **Gastos compartidos:** se guarda siempre el importe completo y la parte de cada uno se calcula al vuelo. `forOtherPerson` es el único punto que prepara datos para otra persona, y descarta los personales.
 - **Suscripciones en pausa:** no cuentan en ningún mes ni en las estadísticas.
 
 ## Añadir un servicio al catálogo

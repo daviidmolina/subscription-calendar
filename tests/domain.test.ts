@@ -5,6 +5,7 @@ import { demoSubscriptions } from '@/data/demo';
 import { BackupError, createBackup, parseBackup } from '@/domain/backup';
 import { chargeDate, chargesInMonth, formatCharge, groupByDay, nextCharges, summarizeMonth } from '@/domain/charges';
 import { daysInMonth, monthIndex, relativeDay, toIso, weekdayOf } from '@/domain/date';
+import { forOtherPerson, ownCents } from '@/domain/household';
 import { formatEuros, parseEuros } from '@/domain/money';
 import { computeStats } from '@/domain/stats';
 import { GLYPHS } from '@/ui/glyphs';
@@ -185,5 +186,43 @@ describe('recibos', () => {
     expect(recognizeService('Movistar')?.id).toBe('movistar');
     expect(searchCatalog('net')[0]!.id).toBe('netflix');
     expect(categoryOf(sub({ name: 'Piso', icon: { kind: 'glyph', id: 'alquiler' } }))).toBe('hogar');
+  });
+});
+
+describe('gastos compartidos', () => {
+  const now = d(2026, 12, 27);
+  const rent = sub({ name: 'alquiler', amountCents: 80000, day: 28, shared: 'half' });
+  const power = sub({ name: 'luz', amountCents: 6000, day: 29, shared: 'theirs', estimated: true, actuals: { '2027-01': 7001 } });
+  const net = sub({ name: 'internet', amountCents: 3000, day: 30, shared: 'mine' });
+  const own = sub({ name: 'netflix', amountCents: 1399, day: 31 });
+  const all = [rent, power, net, own];
+
+  it('solo suma la parte propia', () => {
+    const s = summarizeMonth(all, monthIndex(2026, 12), now);
+    expect([s.totalCents, s.listed.length, s.ownCount]).toEqual([40000 + 3000 + 1399, 4, 3]);
+    expect(formatCharge(s.charges[1]!)).toBe('≈\u00a060,00\u00a0€');
+    expect(nextCharges(all, now, 3).map((c) => c.subscription.name)).toEqual(['alquiler', 'internet', 'netflix']);
+    expect(buildWidgetSnapshot(all, now, 'papel')).toMatchObject({ pendingCount: 3, pendingCents: 44399 });
+  });
+  it('las estadísticas cuadran, también si todo lo paga la otra persona', () => {
+    const st = computeStats(all, now);
+    expect(st.yearlyCents).toBe(44399 * 12);
+    expect(st.yearlyCents).toBe(st.forecast.reduce((a, f) => a + f.cents, 0));
+    expect(computeStats([power], now)).toMatchObject({ activeCount: 0, yearlyCents: 0, ranking: [] });
+  });
+  it('reparte también el importe real y redondea hacia arriba el céntimo impar', () => {
+    expect(chargesInMonth([{ ...power, shared: 'half' }], monthIndex(2027, 1))[0]).toMatchObject({ amountCents: 3501, fullCents: 7001 });
+    expect(ownCents({}, 7001)).toBe(7001);
+  });
+  it('lo personal nunca se prepara para la otra persona, y los papeles se invierten', () => {
+    const sent = forOtherPerson(all);
+    expect(sent.map((s) => [s.name, s.amountCents, s.shared])).toEqual([['alquiler', 80000, 'half'], ['luz', 6000, 'mine'], ['internet', 3000, 'theirs']]);
+    expect(JSON.stringify(sent)).not.toContain('netflix');
+    expect(forOtherPerson([{ ...rent, nota: 'privada' } as Subscription])[0]).not.toHaveProperty('nota');
+  });
+  it('la copia conserva el reparto y las anteriores se leen como personales', () => {
+    expect(parseBackup(JSON.stringify(createBackup(all)))).toEqual(all);
+    expect(parseBackup(JSON.stringify({ app: 'al-dia', version: 2, subscriptions: [own] }))).toEqual([own]);
+    expect(parseBackup(JSON.stringify(createBackup([{ ...own, shared: 'otro' as never }])))).toEqual([own]);
   });
 });

@@ -2,10 +2,11 @@ import { categoryOf, type CategoryId } from '@/data/catalog';
 import { MONTHS_BETWEEN } from './cadence';
 import { chargesInMonth, totalOf } from './charges';
 import { monthIndexOf, type MonthIndex } from './date';
+import { isOwnCost, ownCents } from './household';
 import { sumCents } from './money';
 import type { PlainDate, Subscription } from './types';
 
-export const yearlyCents = (s: Subscription) => (s.amountCents * 12) / MONTHS_BETWEEN[s.cadence];
+export const yearlyCents = (s: Subscription) => (ownCents(s, s.amountCents) * 12) / MONTHS_BETWEEN[s.cadence];
 
 export interface CategoryShare {
   id: CategoryId;
@@ -29,7 +30,7 @@ export interface Stats {
 }
 
 export function computeStats(subscriptions: readonly Subscription[], now: PlainDate): Stats {
-  const active = subscriptions.filter((s) => !s.paused);
+  const active = subscriptions.filter((s) => !s.paused && isOwnCost(s));
   const total = sumCents(active.map(yearlyCents));
   const byCost = [...active].sort((a, b) => yearlyCents(b) - yearlyCents(a) || a.name.localeCompare(b.name, 'es'));
 
@@ -48,8 +49,8 @@ export function computeStats(subscriptions: readonly Subscription[], now: PlainD
   const start = monthIndexOf(now);
   return {
     activeCount: active.length,
-    pausedCount: subscriptions.length - active.length,
-    monthlyRecurringCents: sumCents(active.filter((s) => s.cadence === 'monthly').map((s) => s.amountCents)),
+    pausedCount: subscriptions.filter((s) => s.paused && isOwnCost(s)).length,
+    monthlyRecurringCents: sumCents(active.filter((s) => s.cadence === 'monthly').map((s) => ownCents(s, s.amountCents))),
     yearlyCents: total,
     monthlyAverageCents: Math.round(total / 12),
     ranking: byCost.slice(0, 5),

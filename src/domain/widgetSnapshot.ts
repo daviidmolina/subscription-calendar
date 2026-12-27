@@ -45,7 +45,7 @@ export function buildWidgetSnapshot(
     design,
     pendingCents: summary.headlineCents,
     pendingLabel: formatEuros(summary.headlineCents),
-    pendingCount: summary.listed.length,
+    pendingCount: summary.ownCount,
     month: {
       year: yearOf(summary.index),
       month: monthOf(summary.index),

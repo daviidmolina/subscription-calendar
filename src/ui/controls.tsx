@@ -1,4 +1,7 @@
+import { Users } from 'lucide-react';
 import { useId, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { SHARED_LABEL } from '@/domain/household';
+import type { Shared } from '@/domain/types';
 import { motion } from '@/ui/motion';
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { tone?: 'solid' | 'soft' | 'danger' };
@@ -66,6 +69,17 @@ export function Segmented<T extends string>({ label, value, options, onChange }:
         </label>
       ))}
     </div>
+  );
+}
+
+/** Marca discreta junto al nombre de un gasto común. */
+export function SharedMark({ shared }: { shared?: Shared }) {
+  if (!shared) return null;
+  return (
+    <span title={SHARED_LABEL[shared]} className="flex-none text-ink-2">
+      <Users size={15} aria-hidden />
+      <span className="sr-only">{SHARED_LABEL[shared]}</span>
+    </span>
   );
 }
 

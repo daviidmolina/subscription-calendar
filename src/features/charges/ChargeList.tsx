@@ -3,10 +3,11 @@ import { AnimatePresence } from 'motion/react';
 import { useMemo } from 'react';
 import { useApp } from '@/data/store';
 import { formatCharge, nextCharges, summarizeMonth } from '@/domain/charges';
+import { isOwnCost } from '@/domain/household';
 import { formatDay, monthIndexOf, monthName, relativeDay } from '@/domain/date';
 import type { Charge, PlainDate } from '@/domain/types';
 import { BrandIcon } from '@/ui/BrandIcon';
-import { Button, SectionTitle } from '@/ui/controls';
+import { Button, SectionTitle, SharedMark } from '@/ui/controls';
 import { usePanels } from '@/ui/panels';
 import { motion } from '@/ui/motion';
 
@@ -58,12 +59,12 @@ function ChargeRow({ charge, now, onClick }: { charge: Charge; now: PlainDate; o
       <BrandIcon icon={s.icon} name={s.name} color={s.color} size={42} />
       <span className="flex min-h-[70px] min-w-0 flex-1 items-center gap-3 border-b border-line group-last:border-0">
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[17px] font-medium tracking-[-0.018em]">{s.name}</span>
+          <span className="flex items-center gap-1.5 text-[17px] font-medium tracking-[-0.018em]"><span className="truncate">{s.name}</span><SharedMark shared={s.shared} /></span>
           <span className="block truncate text-[14px] text-ink-2">
             <span className={relative === 'Hoy' || relative === 'Mañana' ? 'font-semibold text-accent' : ''}>{relative}</span> · {formatDay(date)}
           </span>
         </span>
-        <span className="tnum text-[17px] font-medium tracking-[-0.018em]">{formatCharge(charge)}</span>
+        <span className={`tnum text-[17px] font-medium tracking-[-0.018em] ${isOwnCost(s) ? '' : 'text-ink-2'}`}>{formatCharge(charge)}</span>
       </span>
     </button>
   );

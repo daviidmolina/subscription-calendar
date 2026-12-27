@@ -21,8 +21,8 @@ export function Summary() {
   const title = { current: 'Queda este mes', future: `A pagar en ${name}`, past: `Cargos de ${name}` }[summary.tense];
   const detail =
     summary.tense === 'current'
-      ? `${plural(summary.listed.length, 'cargo pendiente', 'cargos pendientes')} · ${formatEuros(summary.totalCents)} en total`
-      : `${plural(summary.charges.length, 'cargo previsto', 'cargos previstos')}`;
+      ? `${plural(summary.ownCount, 'cargo pendiente', 'cargos pendientes')} · ${formatEuros(summary.totalCents)} en total`
+      : `${plural(summary.ownCount, 'cargo previsto', 'cargos previstos')}`;
 
   return (
     <section aria-label="Resumen del mes" className="px-1">

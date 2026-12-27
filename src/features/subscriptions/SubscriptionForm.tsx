@@ -7,8 +7,9 @@ import { useApp } from '@/data/store';
 import { CADENCES, isBillingMonth } from '@/domain/cadence';
 import { actualKey, chargeDate, nextCharges } from '@/domain/charges';
 import { capitalize, daysInMonth, formatDay, monthIndexOf, MONTHS, MONTHS_SHORT } from '@/domain/date';
-import { formatNumber, parseEuros } from '@/domain/money';
-import type { Cadence, Subscription, SubscriptionIcon } from '@/domain/types';
+import { ownCents } from '@/domain/household';
+import { formatEuros, formatNumber, parseEuros } from '@/domain/money';
+import type { Cadence, Shared, Subscription, SubscriptionIcon } from '@/domain/types';
 import { BrandIcon } from '@/ui/BrandIcon';
 import { inkOn } from '@/ui/color';
 import { Button, Segmented } from '@/ui/controls';
@@ -89,13 +90,15 @@ function Fields({ formId, panel, existing, onValid }: FieldsProps) {
   // Recibo concreto cuyo importe real se puede anotar: el del mes que se estaba viendo o, si no, el siguiente.
   const [receipt] = useState(() => {
     if (!existing) return null;
-    const date = panel.month === undefined ? nextCharges([{ ...existing, paused: false }], now, 1)[0]?.date : chargeDate(existing, panel.month);
+    const date = panel.month === undefined ? nextCharges([{ ...existing, paused: false, shared: undefined }], now, 1)[0]?.date : chargeDate(existing, panel.month);
     if (!date) return null;
     const key = actualKey(monthIndexOf(date));
     return { date, key, cents: existing.actuals?.[key] };
   });
   const [actual, setActual] = useState(receipt?.cents === undefined ? '' : formatNumber(receipt.cents));
   const showReceipt = receipt && (estimated || receipt.cents !== undefined);
+
+  const [shared, setShared] = useState<Shared | undefined>(existing?.shared);
 
   const cents = parseEuros(amount);
   const actualCents = parseEuros(actual);
@@ -145,7 +148,7 @@ function Fields({ formId, panel, existing, onValid }: FieldsProps) {
       const { [receipt.key]: _previous, ...others } = actuals ?? {};
       actuals = actualCents === null ? others : { ...others, [receipt.key]: actualCents };
     }
-    const draft = { name: name.trim(), amountCents: cents, cadence, day, month, icon, color, estimated, actuals };
+    const draft = { name: name.trim(), amountCents: cents, cadence, day, month, icon, color, estimated, actuals, shared };
     if (existing) {
       update(existing.id, draft);
       close('form');
@@ -252,6 +255,29 @@ function Fields({ formId, panel, existing, onValid }: FieldsProps) {
             </label>
             <p id={`${formId}-actual-hint`} className={`px-4 pt-1.5 text-[14px] leading-snug ${actualError ? 'text-accent' : 'text-ink-2'}`}>
               {actualError ?? 'Anota lo que te han cobrado de verdad. Los demás recibos siguen con el importe de arriba.'}
+            </p>
+          </div>
+        )}
+
+        <Segmented
+          label="Tipo de gasto"
+          value={shared ? 'shared' : 'personal'}
+          onChange={(value) => setShared(value === 'shared' ? 'half' : undefined)}
+          options={[{ value: 'personal', label: 'Personal' }, { value: 'shared', label: 'Compartido en casa' }]}
+        />
+        {shared && (
+          <div>
+            <p className="px-1 pt-1 pb-2 text-[14px] text-ink-2" aria-hidden>Lo paga</p>
+            <Segmented<Shared>
+              label="Quién lo paga"
+              value={shared}
+              onChange={setShared}
+              options={[{ value: 'half', label: 'A medias' }, { value: 'mine', label: 'Yo' }, { value: 'theirs', label: 'La otra persona' }]}
+            />
+            <p className="px-4 pt-1.5 text-[14px] leading-snug text-ink-2">
+              {shared === 'theirs'
+                ? 'Lo verás en el calendario, pero no sumará en tus totales.'
+                : `Escribe arriba el importe completo.${cents ? ` En tus totales contará ${formatEuros(ownCents({ shared }, cents))}.` : ''}`}
             </p>
           </div>
         )}

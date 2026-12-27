@@ -1,5 +1,6 @@
 import { isBillingMonth } from './cadence';
 import { daysBetween, daysInMonth, monthIndexOf, monthOf, yearOf, type MonthIndex } from './date';
+import { isOwnCost, ownCents } from './household';
 import { formatEuros, sumCents } from './money';
 import type { Charge, PlainDate, Subscription } from './types';
 
@@ -24,10 +25,12 @@ export function chargesInMonth(subscriptions: readonly Subscription[], index: Mo
     const date = chargeDate(subscription, index);
     if (!date) continue;
     const actual = subscription.actuals?.[key];
+    const fullCents = actual ?? subscription.amountCents;
     charges.push({
       subscription,
       date,
-      amountCents: actual ?? subscription.amountCents,
+      amountCents: ownCents(subscription, fullCents),
+      fullCents,
       estimated: !!subscription.estimated && actual === undefined,
     });
   }
@@ -41,8 +44,9 @@ export function chargesInMonth(subscriptions: readonly Subscription[], index: Mo
 
 export const totalOf = (charges: readonly Charge[]) => sumCents(charges.map((c) => c.amountCents));
 
-/** «≈ 60,00 €» mientras el importe sea una estimación. */
-export const formatCharge = (charge: Charge) => `${charge.estimated ? '≈\u00a0' : ''}${formatEuros(charge.amountCents)}`;
+/** «≈ 60,00 €» mientras el importe sea una estimación. De lo que paga la otra persona se muestra el recibo completo. */
+export const formatCharge = (charge: Charge) =>
+  `${charge.estimated ? '≈\u00a0' : ''}${formatEuros(isOwnCost(charge.subscription) ? charge.amountCents : charge.fullCents)}`;
 
 /** Un cargo sigue pendiente durante todo el día de su renovación. */
 export const isPending = (charge: Charge, now: PlainDate) => daysBetween(now, charge.date) >= 0;
@@ -55,6 +59,8 @@ export interface MonthSummary {
   charges: Charge[];
   /** Cargos que muestra la lista: los pendientes en el mes actual, todos en los demás. */
   listed: Charge[];
+  /** Cuántos de `listed` paga esta persona, entera o en parte. */
+  ownCount: number;
   totalCents: number;
   /** Cifra protagonista: pendiente en el mes actual, total en los demás. */
   headlineCents: number;
@@ -65,17 +71,18 @@ export function summarizeMonth(subscriptions: readonly Subscription[], index: Mo
   const tense: MonthTense = index === current ? 'current' : index < current ? 'past' : 'future';
   const charges = chargesInMonth(subscriptions, index);
   const listed = tense === 'current' ? charges.filter((c) => isPending(c, now)) : charges;
-  return { index, tense, charges, listed, totalCents: totalOf(charges), headlineCents: totalOf(listed) };
+  const ownCount = listed.filter((c) => isOwnCost(c.subscription)).length;
+  return { index, tense, charges, listed, ownCount, totalCents: totalOf(charges), headlineCents: totalOf(listed) };
 }
 
-/** Próximos cargos a partir de hoy, atravesando meses y años si hace falta. */
+/** Próximos cargos de esta persona a partir de hoy, atravesando meses y años si hace falta. */
 export function nextCharges(subscriptions: readonly Subscription[], now: PlainDate, count: number): Charge[] {
   const result: Charge[] = [];
   const start = monthIndexOf(now);
   // Trece meses cubren cualquier pago anual cuyo día de este año ya haya pasado.
   for (let index = start; index <= start + 12 && result.length < count; index++) {
     for (const charge of chargesInMonth(subscriptions, index)) {
-      if (result.length < count && isPending(charge, now)) result.push(charge);
+      if (result.length < count && isOwnCost(charge.subscription) && isPending(charge, now)) result.push(charge);
     }
   }
   return result;
