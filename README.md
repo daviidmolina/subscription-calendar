@@ -82,6 +82,8 @@ La versión de Node se toma de `.node-version`. También sirve cualquier otro al
 - **Gastos compartidos:** se guarda siempre el importe completo y la parte de cada uno se calcula al vuelo, de modo que las partes suman el recibo exacto. `contentOf` es el único punto que prepara datos para enviar, y deja fuera lo personal y lo de otros grupos.
 - **Sincronización:** primero se guarda en el dispositivo y después se envía. Cada móvil recuerda lo último que tenían todos y une los cambios campo a campo; si el servidor falla o llega a su límite, la aplicación sigue funcionando y reintenta más tarde.
 - **Cifrado:** el código tiene 100 bits y de él se deducen la clave (AES-GCM) y el identificador del buzón. El servidor solo ve un texto cifrado, su tamaño y cuándo cambia. Quien tenga el código puede leer y editar el grupo; quitar a alguien de la lista no invalida el código.
+- **Versiones nuevas:** se descargan solas y se estrenan al abrir la aplicación o cuando queda en segundo plano, nunca con un panel abierto.
+- **Si los datos no se pueden leer**, la aplicación avisa y no escribe nada encima.
 - **Suscripciones en pausa:** no cuentan en ningún mes ni en las estadísticas.
 
 ## Añadir un servicio al catálogo

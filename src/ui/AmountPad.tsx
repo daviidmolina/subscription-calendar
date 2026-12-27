@@ -16,6 +16,13 @@ export function useAmountPad() {
   const [active, setActive] = useState<{ id: string; change: Change } | null>(null);
   /** Última pulsación en el pie. Safari puede quitar el foco al campo al tocar una tecla, y hay que devolvérselo. */
   const pressedAt = useRef(-Infinity);
+  /** Recién enfocado: la primera cifra sustituye a un importe ya completo, que de otro modo no admitiría más. */
+  const fresh = useRef(false);
+  const press = useCallback((key: string, change: Change) => {
+    const replace = fresh.current && key !== 'back';
+    fresh.current = false;
+    change((value) => typeAmount(replace && /,\d\d$/.test(value) ? '' : value, key));
+  }, []);
   const close = useCallback(() => setActive(null), []);
 
   return useMemo(() => {
@@ -24,7 +31,11 @@ export function useAmountPad() {
       return {
         // Un campo de solo lectura nunca saca el teclado del sistema.
         readOnly: true,
-        onFocus: () => setActive({ id, change }),
+        onFocus: () => {
+          // Safari quita y devuelve el foco al pulsar una tecla: eso no es empezar de nuevo.
+          if (active?.id !== id) fresh.current = true;
+          setActive({ id, change });
+        },
         onBlur: (event: FocusEvent<HTMLInputElement>) => {
           const input = event.currentTarget;
           const leave = () => {
@@ -42,20 +53,20 @@ export function useAmountPad() {
           const key = event.key === 'Backspace' ? 'back' : event.key === '.' ? ',' : event.key;
           if (event.metaKey || event.ctrlKey || !KEYS.includes(key)) return;
           event.preventDefault();
-          change((value) => typeAmount(value, key));
+          press(key, change);
         },
       };
     };
-    const press = () => (pressedAt.current = performance.now());
+    const touch = () => (pressedAt.current = performance.now());
     /** Envuelve el pie del panel: el teclado y, debajo, el botón de siempre. */
     const wrap = (children: ReactNode) => (
-      <div onPointerDown={press} onPointerUp={press} onMouseDown={(event) => active && event.preventDefault()}>
-        {active && <Pad onKey={(key) => active.change((value) => typeAmount(value, key))} />}
+      <div onPointerDown={touch} onPointerUp={touch} onMouseDown={(event) => active && event.preventDefault()}>
+        {active && <Pad onKey={(key) => press(key, active.change)} />}
         {children}
       </div>
     );
     return { activeId: active?.id, field, wrap, close };
-  }, [active, close]);
+  }, [active, close, press]);
 }
 
 export type AmountPad = ReturnType<typeof useAmountPad>;

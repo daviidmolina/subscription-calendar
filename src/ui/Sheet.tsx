@@ -90,7 +90,11 @@ export function Sheet({ open, onClose, title, leading, footer, tall, children }:
       }
     };
     document.addEventListener('keydown', onKey);
+    // El botón o gesto «atrás» de Android cierra el panel en lugar de salir de la aplicación.
+    const watcher = 'CloseWatcher' in window ? new CloseWatcher() : null;
+    if (watcher) watcher.onclose = () => close.current();
     return () => {
+      watcher?.destroy();
       document.removeEventListener('keydown', onKey);
       stack.splice(stack.indexOf(id), 1);
       if (stack.length === 0) {

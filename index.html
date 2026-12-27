@@ -11,6 +11,13 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Al día" />
     <meta name="format-detection" content="telephone=no" />
+    <!-- Vista previa del enlace al enviarlo por mensaje. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:title" content="Al día" />
+    <meta property="og:description" content="Tus suscripciones y sus próximos cargos, en un calendario." />
+    <meta property="og:url" content="https://subscription-calendar-elm.pages.dev/" />
+    <meta property="og:image" content="https://subscription-calendar-elm.pages.dev/icon-512.png" />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <script>
@@ -19,6 +26,7 @@
         var t = localStorage.getItem('al-dia:theme');
         var dark = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
         document.documentElement.dataset.mode = dark ? 'dark' : 'light';
+        if (dark) document.querySelector('meta[name="theme-color"]').content = '#121110';
       } catch (e) {}
     </script>
   </head>

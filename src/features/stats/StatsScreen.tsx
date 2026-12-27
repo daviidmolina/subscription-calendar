@@ -41,7 +41,7 @@ export function StatsScreen() {
   const facts: [string, string, string][] = [
     ['Gasto mensual recurrente', 'Solo lo que se cobra cada mes', formatEuros(stats.monthlyRecurringCents)],
     ['Promedio al mes', 'Con todos los pagos repartidos', formatEuros(stats.monthlyAverageCents)],
-    ['Cargos activos', stats.pausedCount > 0 ? `${stats.pausedCount} en pausa` : 'Ninguna en pausa', String(stats.activeCount)],
+    ['Cargos activos', stats.pausedCount > 0 ? `${stats.pausedCount} en pausa` : 'Ninguno en pausa', String(stats.activeCount)],
   ];
   return (
     <div className="mx-auto grid max-w-[1040px] grid-cols-[minmax(0,1fr)] gap-x-16 gap-y-12 lg:grid-cols-[repeat(2,minmax(0,1fr))]">

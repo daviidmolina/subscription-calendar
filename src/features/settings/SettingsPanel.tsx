@@ -102,7 +102,7 @@ export function SettingsPanel() {
           icon={RotateCcw}
           label="Empezar de cero"
           danger
-          disabled={subscriptions.length === 0}
+          disabled={subscriptions.length === 0 && groups.length === 0 && !settings.demo}
           onClick={() => {
             replaceAll([], 'Se han borrado todas las suscripciones y recibos');
             close('settings');
