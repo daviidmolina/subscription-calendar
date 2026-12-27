@@ -1,5 +1,5 @@
 import { memo, useMemo } from 'react';
-import { chargesInMonth, groupByDay, totalOf } from '@/domain/charges';
+import { chargesInMonth, formatCharge, groupByDay, totalOf } from '@/domain/charges';
 import { capitalize, daysBetween, daysInMonth, formatDay, monthName, monthOf, weekdayOf, WEEKDAYS, WEEKDAYS_SHORT, yearOf, type MonthIndex } from '@/domain/date';
 import { formatEuros } from '@/domain/money';
 import type { Charge, PlainDate, Subscription } from '@/domain/types';
@@ -99,7 +99,7 @@ function Day({ date, column, charges, distance, onDay }: DayProps) {
   const rest = charges.length - shown.length;
   const label =
     `${WEEKDAYS[weekday]} ${formatDay(date)}${today ? ', hoy' : ''}. ` +
-    `${charges.map((c) => `${c.subscription.name}, ${formatEuros(c.subscription.amountCents)}`).join('; ')}` +
+    `${charges.map((c) => `${c.subscription.name}, ${formatCharge(c)}`).join('; ')}` +
     `${many ? `. Total, ${formatEuros(totalOf(charges))}` : ''}`;
   return (
     <button type="button" {...shared} aria-label={label} aria-current={today ? 'date' : undefined} onClick={() => onDay(date)}>

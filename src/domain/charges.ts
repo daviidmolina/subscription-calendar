@@ -1,33 +1,48 @@
+import { isBillingMonth } from './cadence';
 import { daysBetween, daysInMonth, monthIndexOf, monthOf, yearOf, type MonthIndex } from './date';
-import { sumCents } from './money';
+import { formatEuros, sumCents } from './money';
 import type { Charge, PlainDate, Subscription } from './types';
 
 /** Fecha en la que se renueva una suscripción en un mes dado, o `null` si ese mes no toca. */
 export function chargeDate(subscription: Subscription, index: MonthIndex): PlainDate | null {
   const year = yearOf(index);
   const month = monthOf(index);
-  if (subscription.cadence === 'yearly' && subscription.month !== month) return null;
+  if (!isBillingMonth(subscription.cadence, subscription.month, month)) return null;
   // El día original se conserva en la suscripción; aquí solo se ajusta al último disponible.
   return { year, month, day: Math.min(subscription.day, daysInMonth(year, month)) };
 }
 
+/** Clave de `actuals` para un mes: «2027-01». */
+export const actualKey = (index: MonthIndex) => `${yearOf(index)}-${String(monthOf(index)).padStart(2, '0')}`;
+
 /** Cargos previstos de un mes en orden cronológico. Las suscripciones pausadas no cuentan. */
 export function chargesInMonth(subscriptions: readonly Subscription[], index: MonthIndex): Charge[] {
   const charges: Charge[] = [];
+  const key = actualKey(index);
   for (const subscription of subscriptions) {
     if (subscription.paused) continue;
     const date = chargeDate(subscription, index);
-    if (date) charges.push({ subscription, date });
+    if (!date) continue;
+    const actual = subscription.actuals?.[key];
+    charges.push({
+      subscription,
+      date,
+      amountCents: actual ?? subscription.amountCents,
+      estimated: !!subscription.estimated && actual === undefined,
+    });
   }
   return charges.sort(
     (a, b) =>
       a.date.day - b.date.day ||
-      b.subscription.amountCents - a.subscription.amountCents ||
+      b.amountCents - a.amountCents ||
       a.subscription.name.localeCompare(b.subscription.name, 'es'),
   );
 }
 
-export const totalOf = (charges: readonly Charge[]) => sumCents(charges.map((c) => c.subscription.amountCents));
+export const totalOf = (charges: readonly Charge[]) => sumCents(charges.map((c) => c.amountCents));
+
+/** «≈ 60,00 €» mientras el importe sea una estimación. */
+export const formatCharge = (charge: Charge) => `${charge.estimated ? '≈\u00a0' : ''}${formatEuros(charge.amountCents)}`;
 
 /** Un cargo sigue pendiente durante todo el día de su renovación. */
 export const isPending = (charge: Charge, now: PlainDate) => daysBetween(now, charge.date) >= 0;

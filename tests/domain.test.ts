@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { categoryOf, recognizeService, searchServices, SERVICES } from '@/data/catalog';
+import { categoryOf, recognizeService, recognizeBill, searchCatalog, SERVICES } from '@/data/catalog';
+import { BILLS } from '@/data/bills';
 import { demoSubscriptions } from '@/data/demo';
 import { BackupError, createBackup, parseBackup } from '@/domain/backup';
-import { chargeDate, chargesInMonth, groupByDay, nextCharges, summarizeMonth } from '@/domain/charges';
+import { chargeDate, chargesInMonth, formatCharge, groupByDay, nextCharges, summarizeMonth } from '@/domain/charges';
 import { daysInMonth, monthIndex, relativeDay, toIso, weekdayOf } from '@/domain/date';
 import { formatEuros, parseEuros } from '@/domain/money';
 import { computeStats } from '@/domain/stats';
+import { GLYPHS } from '@/ui/glyphs';
 import type { Subscription } from '@/domain/types';
 import { buildWidgetSnapshot } from '@/domain/widgetSnapshot';
 
@@ -127,7 +129,7 @@ describe('catálogo', () => {
     const id = (n: string) => recognizeService(n)?.id;
     expect(['netflix', 'NETFLIX ', 'Disney plus', 'prime', 'Spotify Duo', 'Office 365', 'HBO'].map(id)).toEqual(['netflix', 'netflix', 'disney-plus', 'amazon-prime', 'spotify', 'microsoft-365', 'hbo-max']);
     expect(['', 'Gimnasio', 'Net', 'Máxima'].map(id)).toEqual([undefined, undefined, undefined, undefined]);
-    expect(searchServices('mus').map((s) => s.id)).toContain('apple-music');
+    expect(searchCatalog('mus').map((s) => s.id)).toContain('apple-music');
   });
 });
 
@@ -140,4 +142,48 @@ it('los datos de los widgets coinciden con la pantalla principal', () => {
   expect(snap.next).toHaveLength(3);
   expect(snap.month.days.reduce((a, x) => a + x.colors.length, 0)).toBe(month.charges.length);
   expect(JSON.parse(JSON.stringify(snap))).toEqual(snap);
+});
+
+describe('recibos', () => {
+  const months = (s: Subscription) => Array.from({ length: 12 }, (_, i) => i + 1).filter((m) => iso(s, 2027, m));
+  it('se cobran en los meses que tocan, también al cambiar de año', () => {
+    expect(months(sub({ cadence: 'bimonthly', month: 12 }))).toEqual([2, 4, 6, 8, 10, 12]);
+    expect(months(sub({ cadence: 'quarterly', month: 11 }))).toEqual([2, 5, 8, 11]);
+    expect(months(sub({ cadence: 'semiannual', month: 9 }))).toEqual([3, 9]);
+    expect(iso(sub({ cadence: 'quarterly', month: 11, day: 31 }), 2028, 2)).toBe('2028-02-29');
+  });
+  it('las estadísticas cuadran con cualquier periodicidad', () => {
+    const subs = (['monthly', 'bimonthly', 'quarterly', 'semiannual', 'yearly'] as const).map((cadence, i) => sub({ name: cadence, cadence, month: i + 3, amountCents: 1001 }));
+    const st = computeStats(subs, d(2026, 12, 27));
+    expect(st.yearlyCents).toBe(1001 * (12 + 6 + 4 + 2 + 1));
+    expect(st.yearlyCents).toBe(st.forecast.reduce((a, f) => a + f.cents, 0));
+  });
+  it('el importe real solo cambia su mes', () => {
+    const luz = sub({ estimated: true, amountCents: 6000, actuals: { '2027-01': 7345 } });
+    const [jan] = chargesInMonth([luz], monthIndex(2027, 1));
+    const [feb] = chargesInMonth([luz], monthIndex(2027, 2));
+    expect([formatCharge(jan!), formatCharge(feb!)]).toEqual(['73,45\u00a0€', '≈\u00a060,00\u00a0€']);
+    expect(summarizeMonth([luz], monthIndex(2027, 1), d(2026, 12, 27)).totalCents).toBe(7345);
+  });
+  it('la copia conserva estimados e importes reales, y descarta los no válidos', () => {
+    const luz = sub({ cadence: 'bimonthly', estimated: true, actuals: { '2027-01': 7345, '2027-03': 0 } });
+    expect(parseBackup(JSON.stringify(createBackup([luz])))).toEqual([luz]);
+    const dirty = { ...luz, actuals: { '2027-13': 5, '2027-01': 1.5, '2027-02': 10 } };
+    expect(parseBackup(JSON.stringify(createBackup([dirty])))[0]!.actuals).toEqual({ '2027-02': 10 });
+  });
+  it('sigue leyendo las copias de la versión 1 sin cambiar nada', () => {
+    const subs = demoSubscriptions(d(2026, 12, 27));
+    expect(parseBackup(JSON.stringify({ app: 'al-dia', version: 1, subscriptions: subs }))).toEqual(subs);
+  });
+  it('el catálogo es coherente y se reconoce por nombre o compañía', () => {
+    expect(new Set(BILLS.map((b) => b.id)).size).toBe(BILLS.length);
+    for (const b of BILLS) {
+      expect(GLYPHS[b.glyph], b.id).toBeDefined();
+      expect(recognizeBill(b.name)?.id).toBe(b.id);
+    }
+    expect(['Endesa', 'luz', 'Luz de la playa', 'Digi', 'Movistar', 'Netflix'].map((n) => recognizeBill(n)?.id)).toEqual(['luz', 'luz', 'luz', 'fibra-movil', undefined, undefined]);
+    expect(recognizeService('Movistar')?.id).toBe('movistar');
+    expect(searchCatalog('net')[0]!.id).toBe('netflix');
+    expect(categoryOf(sub({ name: 'Piso', icon: { kind: 'glyph', id: 'alquiler' } }))).toBe('hogar');
+  });
 });

@@ -1,6 +1,7 @@
 import type { Subscription } from '@/domain/types';
+import { BILLS, type Bill } from './bills';
 
-export type CategoryId = 'video' | 'musica' | 'nube' | 'trabajo' | 'juegos' | 'otros';
+export type CategoryId = 'video' | 'musica' | 'nube' | 'trabajo' | 'juegos' | 'otros' | 'hogar';
 
 export const CATEGORIES: Record<CategoryId, string> = {
   video: 'Vídeo y deporte',
@@ -9,6 +10,7 @@ export const CATEGORIES: Record<CategoryId, string> = {
   trabajo: 'IA y trabajo',
   juegos: 'Juegos',
   otros: 'Otros',
+  hogar: 'Casa y recibos',
 };
 
 export interface Service {
@@ -46,7 +48,7 @@ const rows: Row[] = [
   ['playstation', 'PlayStation Plus', 'juegos', '#0070d1', '#0064c1', '#ffffff', 0.7, ['ps plus', 'playstation', 'psn']],
   ['xbox', 'Xbox Game Pass', 'juegos', '#107c10', '#107c10', '#ffffff', 0.64, ['xbox', 'game pass', 'gamepass']],
   ['dazn', 'DAZN', 'video', '#5c6770', '#0c161c', '#f8f8f5', 0.62],
-  ['movistar-plus', 'Movistar+', 'video', '#019df4', '#0190e0', '#ffffff', 0.98, ['movistar', 'movistar plus', 'movistar plus+']],
+  ['movistar-plus', 'Movistar+', 'video', '#019df4', '#0190e0', '#ffffff', 0.98, ['movistar plus', 'movistar plus+']],
   ['canva', 'Canva', 'trabajo', '#00b5bd', '#ffffff', '#00c4cc', 0.86, ['canva pro']],
   ['youtube-music', 'YouTube Music', 'musica', '#ff0000', '#ffffff', '#ff0000', 0.7],
   ['apple-tv', 'Apple TV', 'video', '#6e6e73', '#0b0b0b', '#ffffff', 0.74, ['apple tv+', 'apple tv plus']],
@@ -72,8 +74,10 @@ const rows: Row[] = [
   ['patreon', 'Patreon', 'otros', '#ff424d', '#0b0b0b', '#ffffff', 0.56],
   ['x', 'X Premium', 'otros', '#6b6661', '#0b0b0b', '#ffffff', 0.54, ['twitter', 'x']],
   ['tinder', 'Tinder', 'otros', '#ff4458', '#ffffff', '#ff4458', 0.62],
-  ['vodafone', 'Vodafone', 'otros', '#e60000', '#ffffff', '#e60000', 0.7],
-  ['orange', 'Orange', 'otros', '#ff7900', '#ffffff', '#ff7900', 0.62],
+  ['vodafone', 'Vodafone', 'hogar', '#e60000', '#ffffff', '#e60000', 0.7],
+  ['orange', 'Orange', 'hogar', '#ff7900', '#ffffff', '#ff7900', 0.62],
+  ['movistar', 'Movistar', 'hogar', '#019df4', '#0190e0', '#ffffff', 0.72],
+  ['o2', 'O2', 'hogar', '#0050ff', '#0050ff', '#ffffff', 0.66],
 ];
 
 const files = import.meta.glob<string>('../assets/logos/*.svg', { query: '?raw', import: 'default', eager: true });
@@ -91,34 +95,47 @@ export const getService = (id: string) => byId.get(id);
 const normalize = (text: string) =>
   text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 
-const namesOf = (service: Service) => [service.name, ...(service.aliases ?? [])].map(normalize);
+const namesOf = (service: Service | Bill) => [service.name, ...(service.aliases ?? [])].map(normalize);
 
-/** Reconoce un servicio por su nombre exacto o por una de sus variantes. */
-export function recognizeService(name: string): Service | undefined {
+/** Busca por nombre exacto o por una de sus variantes. */
+function recognize<T extends Service | Bill>(items: readonly T[], name: string): T | undefined {
   const query = normalize(name);
   if (!query) return undefined;
   return (
-    SERVICES.find((s) => namesOf(s).includes(query)) ??
-    // «Netflix Premium» o «Spotify Duo» también valen, siempre que empiecen por la marca completa.
-    SERVICES.find((s) => namesOf(s).some((n) => n.length > 3 && query.startsWith(`${n} `)))
+    items.find((item) => namesOf(item).includes(query)) ??
+    // «Netflix Premium» o «Luz de la playa» también valen, siempre que empiecen por el nombre completo.
+    items.find((item) => namesOf(item).some((n) => n.length > 2 && query.startsWith(`${n} `)))
   );
 }
 
-export function searchServices(text: string): Service[] {
+export const recognizeService = (name: string) => recognize(SERVICES, name);
+/** Un servicio con logotipo siempre tiene preferencia sobre un recibo genérico. */
+export const recognizeBill = (name: string) => (recognizeService(name) ? undefined : recognize(BILLS, name));
+
+export const isBill = (item: Service | Bill): item is Bill => 'glyph' in item;
+
+/** Servicios y recibos cuyo nombre contiene el texto; primero los que empiezan por él. */
+export function searchCatalog(text: string): (Service | Bill)[] {
   const query = normalize(text);
-  if (!query) return SERVICES;
-  const rank = (s: Service) => {
-    const names = namesOf(s);
+  if (!query) return [];
+  const rank = (item: Service | Bill) => {
+    const names = namesOf(item);
     if (names.some((n) => n.startsWith(query))) return 0;
     if (names.some((n) => n.includes(query))) return 1;
     return 2;
   };
-  return SERVICES.map((s) => [rank(s), s] as const).filter(([r]) => r < 2).sort((a, b) => a[0] - b[0]).map(([, s]) => s);
+  return [...SERVICES, ...BILLS]
+    .map((item) => [rank(item), item] as const)
+    .filter(([r]) => r < 2)
+    .sort((a, b) => a[0] - b[0])
+    .map(([, item]) => item);
 }
 
 export function categoryOf(subscription: Subscription): CategoryId {
   const { icon, name } = subscription;
   // Con un icono propio, el nombre sigue diciendo de qué servicio se trata.
   const service = icon.kind === 'brand' ? getService(icon.id) : recognizeService(name);
-  return service?.category ?? 'otros';
+  if (service) return service.category;
+  const bill = recognizeBill(name) ?? (icon.kind === 'glyph' ? BILLS.find((b) => b.glyph === icon.id) : undefined);
+  return bill?.category ?? 'otros';
 }

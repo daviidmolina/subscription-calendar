@@ -1,4 +1,4 @@
-export type Cadence = 'monthly' | 'yearly';
+export type Cadence = 'monthly' | 'bimonthly' | 'quarterly' | 'semiannual' | 'yearly';
 
 /** Icono de una suscripción: logotipo de marca, símbolo genérico o inicial del nombre. */
 export type SubscriptionIcon =
@@ -9,12 +9,16 @@ export type SubscriptionIcon =
 export interface Subscription {
   id: string;
   name: string;
-  /** Importe en céntimos. Nunca se guardan decimales. */
+  /** Importe en céntimos. Nunca se guardan decimales. En los recibos variables es el estimado. */
   amountCents: number;
+  /** El importe cambia de un recibo a otro (luz, agua…). */
+  estimated?: boolean;
+  /** Importes reales ya conocidos, en céntimos, por mes de cobro («2027-01»). */
+  actuals?: Record<string, number>;
   cadence: Cadence;
   /** Día elegido por la persona (1–31). No se modifica en los meses más cortos. */
   day: number;
-  /** Mes de renovación (1–12). Solo tiene efecto en los pagos anuales. */
+  /** Uno de los meses de cobro (1–12); los demás se deducen de la periodicidad. Sin efecto en los pagos mensuales. */
   month: number;
   icon: SubscriptionIcon;
   /** Color identificativo en formato #rrggbb. */
@@ -48,4 +52,8 @@ export interface PlainDate {
 export interface Charge {
   subscription: Subscription;
   date: PlainDate;
+  /** Importe real de ese mes si se conoce; si no, el habitual. */
+  amountCents: number;
+  /** Verdadero mientras no se conozca el importe real de un recibo variable. */
+  estimated: boolean;
 }

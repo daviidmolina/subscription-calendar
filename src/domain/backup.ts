@@ -1,7 +1,9 @@
+import { isCadence } from './cadence';
 import { MAX_CENTS } from './money';
 import type { Subscription, SubscriptionIcon } from './types';
 
-export const BACKUP_VERSION = 1;
+/** La versión 2 añade más periodicidades e importes estimados. Las copias de la versión 1 se siguen leyendo. */
+export const BACKUP_VERSION = 2;
 
 export interface Backup {
   app: 'al-dia';
@@ -31,19 +33,30 @@ function readIcon(value: unknown): SubscriptionIcon {
   return { kind: 'initial' };
 }
 
+function readActuals(value: unknown): Record<string, number> | undefined {
+  if (!isRecord(value)) return undefined;
+  const entries = Object.entries(value).filter(
+    (entry): entry is [string, number] => /^\d{4}-(0[1-9]|1[0-2])$/.test(entry[0]) && isIntegerBetween(entry[1], 0, MAX_CENTS),
+  );
+  return entries.length ? Object.fromEntries(entries) : undefined;
+}
+
 /** Valida un registro ajeno campo a campo. Todo lo que no se reconoce se descarta. */
 export function readSubscription(value: unknown): Subscription | null {
   if (!isRecord(value)) return null;
   const name = typeof value.name === 'string' ? value.name.trim().slice(0, 60) : '';
   if (typeof value.id !== 'string' || !value.id || !name) return null;
   if (!isIntegerBetween(value.amountCents, 1, MAX_CENTS) || !isIntegerBetween(value.day, 1, 31)) return null;
-  if (value.cadence !== 'monthly' && value.cadence !== 'yearly') return null;
+  if (!isCadence(value.cadence)) return null;
   const hasMonth = isIntegerBetween(value.month, 1, 12);
-  if (value.cadence === 'yearly' && !hasMonth) return null;
+  if (value.cadence !== 'monthly' && !hasMonth) return null;
+  const actuals = readActuals(value.actuals);
   return {
     id: value.id,
     name,
     amountCents: value.amountCents,
+    ...(value.estimated === true && { estimated: true }),
+    ...(actuals && { actuals }),
     cadence: value.cadence,
     day: value.day,
     month: hasMonth ? (value.month as number) : 1,

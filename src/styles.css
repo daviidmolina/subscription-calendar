@@ -41,6 +41,7 @@
   --cat-trabajo: #f2a600;
   --cat-juegos: #ee7fac;
   --cat-otros: #008a17;
+  --cat-hogar: #7a5af0;
 }
 
 [data-mode='dark'] {
@@ -71,6 +72,7 @@
   --cat-trabajo: #d28e05;
   --cat-juegos: #e24d8b;
   --cat-otros: #0aac23;
+  --cat-hogar: #8f6ff2;
 }
 
 @theme inline {

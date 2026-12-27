@@ -2,9 +2,8 @@ import { Check } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import { useMemo } from 'react';
 import { useApp } from '@/data/store';
-import { nextCharges, summarizeMonth } from '@/domain/charges';
+import { formatCharge, nextCharges, summarizeMonth } from '@/domain/charges';
 import { formatDay, monthIndexOf, monthName, relativeDay } from '@/domain/date';
-import { formatEuros } from '@/domain/money';
 import type { Charge, PlainDate } from '@/domain/types';
 import { BrandIcon } from '@/ui/BrandIcon';
 import { Button, SectionTitle } from '@/ui/controls';
@@ -24,9 +23,9 @@ export function ChargeList() {
       {subscriptions.length === 0 ? (
         <div className="px-1 pt-3">
           <p className="max-w-[34ch] text-[16px] leading-relaxed text-ink-2">
-            Añade tu primera suscripción y aparecerá en el calendario el día de su renovación.
+            Añade tu primera suscripción o recibo y aparecerá en el calendario el día de su cobro.
           </p>
-          <Button className="mt-5" onClick={() => open({ type: 'catalog' })}>Añadir suscripción</Button>
+          <Button className="mt-5" onClick={() => open({ type: 'catalog' })}>Añadir</Button>
         </div>
       ) : summary.listed.length === 0 ? (
         <AllClear current={summary.tense === 'current'} monthLabel={monthName(month)} upcoming={upcoming} now={now} />
@@ -41,7 +40,7 @@ export function ChargeList() {
                 animate={{ opacity: 1, y: 0, transition: { delay: Math.min(i, 8) * 0.032, duration: 0.36, ease: [0.22, 0.8, 0.24, 1] } }}
                 exit={{ opacity: 0, height: 0, transition: { duration: 0.24 } }}
               >
-                <ChargeRow charge={charge} now={now} onClick={() => open({ type: 'form', subscriptionId: charge.subscription.id })} />
+                <ChargeRow charge={charge} now={now} onClick={() => open({ type: 'form', subscriptionId: charge.subscription.id, month })} />
               </motion.li>
             ))}
           </AnimatePresence>
@@ -64,7 +63,7 @@ function ChargeRow({ charge, now, onClick }: { charge: Charge; now: PlainDate; o
             <span className={relative === 'Hoy' || relative === 'Mañana' ? 'font-semibold text-accent' : ''}>{relative}</span> · {formatDay(date)}
           </span>
         </span>
-        <span className="tnum text-[17px] font-medium tracking-[-0.018em]">{formatEuros(s.amountCents)}</span>
+        <span className="tnum text-[17px] font-medium tracking-[-0.018em]">{formatCharge(charge)}</span>
       </span>
     </button>
   );
@@ -94,7 +93,7 @@ function AllClear({ current, monthLabel, upcoming, now }: { current: boolean; mo
             <span className="block truncate text-[17px] font-medium tracking-[-0.018em]">{upcoming.subscription.name}</span>
             <span className="block text-[14px] text-ink-2">{relativeDay(now, upcoming.date)} · {formatDay(upcoming.date)}</span>
           </span>
-          <span className="tnum text-[17px] font-medium">{formatEuros(upcoming.subscription.amountCents)}</span>
+          <span className="tnum text-[17px] font-medium">{formatCharge(upcoming)}</span>
         </button>
       )}
     </motion.div>

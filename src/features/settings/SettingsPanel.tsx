@@ -27,7 +27,7 @@ export function SettingsPanel() {
     if (!chosen) return;
     try {
       const restored = parseBackup(await chosen.text());
-      replaceAll(restored, restored.length === 1 ? '1 suscripción importada' : `${restored.length} suscripciones importadas`);
+      replaceAll(restored, restored.length === 1 ? '1 cargo importado' : `${restored.length} cargos importados`);
       close('settings');
     } catch (error) {
       showToast(error instanceof BackupError ? error.message : 'No se ha podido leer el archivo.');
@@ -69,7 +69,7 @@ export function SettingsPanel() {
         </div>
       </Group>
 
-      <Group title="Copia de seguridad" note="Al importar una copia se sustituyen las suscripciones actuales. Podrás deshacerlo.">
+      <Group title="Copia de seguridad" note="Al importar una copia se sustituyen las suscripciones y recibos actuales. Podrás deshacerlo.">
         <Row icon={Download} label="Exportar copia" onClick={save} disabled={subscriptions.length === 0} />
         <Row icon={Upload} label="Importar copia" onClick={() => file.current?.click()} />
         <input
@@ -99,7 +99,7 @@ export function SettingsPanel() {
           danger
           disabled={subscriptions.length === 0}
           onClick={() => {
-            replaceAll([], 'Se han borrado todas las suscripciones');
+            replaceAll([], 'Se han borrado todas las suscripciones y recibos');
             close('settings');
           }}
         />

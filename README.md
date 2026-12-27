@@ -18,7 +18,8 @@
 - **Cálculo exacto.** Importes en céntimos enteros y fechas sin horas ni zonas. Un cargo del día 31 pasa al último día de los meses cortos sin perder el día original.
 - **Privada por diseño.** Sin registro, sin servidor y sin conexión bancaria: todo se guarda en IndexedDB, en el dispositivo.
 - **Funciona sin conexión** y se instala en el móvil y en el escritorio.
-- **Catálogo de 44 servicios** que se reconocen al escribir su nombre.
+- **Catálogo de 46 servicios y 29 recibos del hogar** (luz, agua, alquiler, seguros…) que se reconocen al escribir su nombre.
+- **Recibos variables.** Cobro cada 1, 2, 3, 6 o 12 meses, con un importe estimado que se corrige recibo a recibo.
 - **Widgets web en tres tamaños y tres diseños**, con un contrato de datos listo para WidgetKit y Glance.
 - **Accesible.** Teclado, lectores de pantalla, movimiento reducido y contraste AA revisado con axe en ambos modos.
 
@@ -67,13 +68,15 @@ La versión de Node se toma de `.node-version`. También sirve cualquier otro al
 
 - **Importes** como enteros en céntimos. Solo se divide entre 100 al pintar.
 - **Fechas** como año, mes y día, sin horas ni zonas. El día elegido (por ejemplo, 31) se guarda siempre; el ajuste al último día del mes se calcula al vuelo.
-- **Los cargos son previsiones.** Hoy cuenta como pendiente durante todo el día. Los meses pasados se calculan con las suscripciones y los importes actuales, porque no se guarda un historial de precios.
+- **Los cargos son previsiones.** Hoy cuenta como pendiente durante todo el día. Los meses pasados se calculan con las suscripciones y los importes actuales, porque no se guarda un historial de precios. La excepción son los recibos variables: el importe real anotado en un mes se conserva solo para ese mes.
 - **Suscripciones en pausa:** no cuentan en ningún mes ni en las estadísticas.
 
 ## Añadir un servicio al catálogo
 
 1. Guarda su SVG en `src/assets/logos/<id>.svg`. Usa `currentColor` si es de un solo color.
 2. Añade una fila en `src/data/catalog.ts` con nombre, categoría, colores y variantes del nombre.
+
+Los recibos sin logotipo están en `src/data/bills.ts`, con su símbolo, periodicidad habitual y si el importe varía.
 
 ## Logotipos
 

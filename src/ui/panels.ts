@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { useApp } from '@/data/store';
+import type { MonthIndex } from '@/domain/date';
 import type { PlainDate } from '@/domain/types';
 
 /** Paneles que pueden abrirse. Se apilan: el formulario se abre encima del día o de la lista. */
@@ -9,7 +10,7 @@ export type Panel =
   | { type: 'manage' }
   | { type: 'settings' }
   | { type: 'catalog' }
-  | { type: 'form'; subscriptionId?: string; name?: string; serviceId?: string };
+  | { type: 'form'; subscriptionId?: string; name?: string; serviceId?: string; billId?: string; /** Mes del recibo que se está viendo. */ month?: MonthIndex };
 
 interface PanelState {
   panels: Panel[];

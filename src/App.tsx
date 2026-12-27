@@ -105,7 +105,7 @@ function Header() {
           )}
         </div>
         <div className="-mr-2.5 flex">
-          <IconButton label="Gestionar suscripciones" onClick={() => open({ type: 'manage' })}><List size={21} /></IconButton>
+          <IconButton label="Gestionar suscripciones y recibos" onClick={() => open({ type: 'manage' })}><List size={21} /></IconButton>
           <IconButton label={dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'} onClick={() => changeSettings({ theme: dark ? 'light' : 'dark' })}>
             {dark ? <Sun size={20} /> : <Moon size={20} />}
           </IconButton>
@@ -147,8 +147,8 @@ function TabBar({ route }: { route: Route }) {
       </nav>
       <button
         type="button"
-        aria-label="Añadir suscripción"
-        title="Añadir suscripción"
+        aria-label="Añadir suscripción o recibo"
+        title="Añadir suscripción o recibo"
         onClick={() => open({ type: 'catalog' })}
         className="press pointer-events-auto grid size-[60px] flex-none place-items-center rounded-full bg-solid text-on-solid shadow-float"
       >

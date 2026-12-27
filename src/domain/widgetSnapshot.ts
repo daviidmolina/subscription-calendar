@@ -1,4 +1,4 @@
-import { nextCharges, summarizeMonth } from './charges';
+import { formatCharge, nextCharges, summarizeMonth } from './charges';
 import { monthIndexOf, monthOf, relativeDay, toIso, yearOf } from './date';
 import { formatEuros } from './money';
 import type { PlainDate, Subscription, SubscriptionIcon, WidgetDesign } from './types';
@@ -20,6 +20,7 @@ export interface WidgetSnapshot {
     id: string;
     name: string;
     amountCents: number;
+    /** Lleva «≈» delante mientras el importe sea estimado. */
     amountLabel: string;
     date: string;
     relative: string;
@@ -50,15 +51,18 @@ export function buildWidgetSnapshot(
       month: monthOf(summary.index),
       days: [...days].map(([day, colors]) => ({ day, colors })),
     },
-    next: nextCharges(subscriptions, now, 3).map(({ subscription: s, date }) => ({
-      id: s.id,
-      name: s.name,
-      amountCents: s.amountCents,
-      amountLabel: formatEuros(s.amountCents),
-      date: toIso(date),
-      relative: relativeDay(now, date),
-      color: s.color,
-      icon: s.icon,
-    })),
+    next: nextCharges(subscriptions, now, 3).map((charge) => {
+      const { subscription: s, date } = charge;
+      return {
+        id: s.id,
+        name: s.name,
+        amountCents: charge.amountCents,
+        amountLabel: formatCharge(charge),
+        date: toIso(date),
+        relative: relativeDay(now, date),
+        color: s.color,
+        icon: s.icon,
+      };
+    }),
   };
 }
