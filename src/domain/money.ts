@@ -27,6 +27,17 @@ export function parseEuros(input: string): number | null {
   return cents <= MAX_CENTS ? cents : null;
 }
 
+/** Añade una tecla del teclado numérico (cifra, «,» o «back») a un importe a medio escribir, sin dejar que quede mal formado. */
+export function typeAmount(value: string, key: string): string {
+  // Los puntos de millar sobran mientras se escribe: al borrar cifras, «1.23» pasaría a ser 1,23.
+  const text = value.replaceAll('.', '');
+  if (key === 'back') return text.slice(0, -1);
+  if (key === ',') return text.includes(',') ? text : `${text || '0'},`;
+  if (/,\d\d$/.test(text)) return text;
+  const next = text === '0' ? key : text + key;
+  return parseEuros(next) === null ? text : next;
+}
+
 export const sumCents = (values: Iterable<number>) => {
   let total = 0;
   for (const value of values) total += value;

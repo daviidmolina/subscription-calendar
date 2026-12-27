@@ -129,7 +129,8 @@ export function keepPanelStill(field: HTMLElement, scroller: HTMLElement): void 
     if (box.bottom > view.bottom - 12) scroller.scrollTop += box.bottom - view.bottom + 12;
     else if (box.top < view.top) scroller.scrollTop -= view.top - box.top + 12;
   };
-  if (isIosTouch) {
+  // Un campo de solo lectura no saca el teclado, así que la página no se mueve.
+  if (isIosTouch && !(field as HTMLInputElement).readOnly) {
     field.style.transform = 'translateY(-2000px)';
     requestAnimationFrame(() => (field.style.transform = ''));
   }

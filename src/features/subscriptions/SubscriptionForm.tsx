@@ -10,6 +10,7 @@ import { markPaid } from '@/domain/groups';
 import { formatNumber, parseEuros } from '@/domain/money';
 import type { Cadence, Subscription, SubscriptionIcon } from '@/domain/types';
 import { BrandIcon } from '@/ui/BrandIcon';
+import { Caret, useAmountPad, type AmountPad } from '@/ui/AmountPad';
 import { canAutoFocus } from '@/ui/hooks';
 import { inkOn } from '@/ui/color';
 import { Button, Disclosure, PickButton, Segmented } from '@/ui/controls';
@@ -34,6 +35,7 @@ export function SubscriptionForm() {
   const existing = useApp((s) => (panel?.subscriptionId ? s.subscriptions.find((x) => x.id === panel.subscriptionId) : undefined));
   const formId = useId();
   const [valid, setValid] = useState(false);
+  const pad = useAmountPad();
   return (
     <Sheet
       open={!!panel}
@@ -47,13 +49,13 @@ export function SubscriptionForm() {
           </button>
         )
       }
-      footer={
+      footer={pad.wrap(
         <Button type="submit" form={formId} className="w-full" style={{ opacity: valid ? 1 : 0.4 }}>
           {panel?.subscriptionId ? 'Guardar cambios' : 'Añadir'}
-        </Button>
-      }
+        </Button>,
+      )}
     >
-      {panel && <Fields formId={formId} panel={panel} existing={existing} onValid={setValid} />}
+      {panel && <Fields formId={formId} panel={panel} existing={existing} onValid={setValid} pad={pad} />}
     </Sheet>
   );
 }
@@ -63,9 +65,10 @@ interface FieldsProps {
   panel: FormPanel;
   existing?: Subscription;
   onValid: (valid: boolean) => void;
+  pad: AmountPad;
 }
 
-function Fields({ formId, panel, existing, onValid }: FieldsProps) {
+function Fields({ formId, panel, existing, onValid, pad }: FieldsProps) {
   const { groups, add, update, setPaused, remove, now } = useApp();
   const closeAll = usePanels((s) => s.closeAll);
   const close = usePanels((s) => s.close);
@@ -112,6 +115,8 @@ function Fields({ formId, panel, existing, onValid }: FieldsProps) {
   const valid = !nameError && !amountError && !actualError;
   // El botón vive en el pie del panel, fuera de este componente.
   useEffect(() => onValid(valid), [valid, onValid]);
+  // Al cerrar el formulario, el teclado numérico no debe seguir ahí en la siguiente apertura.
+  useEffect(() => pad.close, [pad.close]);
 
   const changeName = (value: string) => {
     setName(value);
@@ -182,10 +187,12 @@ function Fields({ formId, panel, existing, onValid }: FieldsProps) {
         submit();
       }}
     >
-      <div className="flex flex-col items-center pt-1 pb-5 group-data-keyboard/sheet:pb-0">
-        {/* Con el teclado fuera, el sitio es para los datos. */}
-        <motion.div className="group-data-keyboard/sheet:hidden" key={icon.kind === 'initial' ? 'initial' : icon.id} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 24 }}>
-          <BrandIcon icon={icon} name={name} color={color} size={68} />
+      <div className="flex flex-col items-center pt-1 pb-5 group-data-keyboard/sheet:flex-row group-data-keyboard/sheet:flex-wrap group-data-keyboard/sheet:justify-center group-data-keyboard/sheet:pb-0">
+        {/* Con el teclado del sistema fuera, el icono sigue a la vista, más pequeño y junto al importe. */}
+        <motion.div className="group-data-keyboard/sheet:size-10 group-data-keyboard/sheet:flex-none" key={icon.kind === 'initial' ? 'initial' : icon.id} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 24 }}>
+          <div className="origin-top-left group-data-keyboard/sheet:scale-[0.588]">
+            <BrandIcon icon={icon} name={name} color={color} size={68} />
+          </div>
         </motion.div>
         <label className="mt-3 flex max-w-full items-baseline group-data-keyboard/sheet:mt-0 justify-center gap-1.5">
           <span className="sr-only">{estimated ? 'Importe estimado en euros' : 'Importe en euros'}</span>
@@ -198,15 +205,16 @@ function Fields({ formId, panel, existing, onValid }: FieldsProps) {
             placeholder="0,00"
             value={amount}
             onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, '').slice(0, 12))}
-            onBlur={() => cents !== null && setAmount(formatNumber(cents))}
+            {...pad.field(`${formId}-amount`, setAmount, () => cents !== null && setAmount(formatNumber(cents)))}
             aria-invalid={touched && !!amountError}
             aria-describedby={`${formId}-amount-error`}
             className="tnum min-w-[2ch] rounded-lg bg-transparent text-right text-[46px] leading-none font-semibold tracking-[-0.05em] outline-none"
             style={{ width: `${Math.max(amount.length, 4) * 0.6 + 0.15}em` }}
           />
+          {pad.activeId === `${formId}-amount` && <span className="contents text-[46px]"><Caret /></span>}
           <span className="text-[34px] font-semibold text-ink-2">€</span>
         </label>
-        <p id={`${formId}-amount-error`} className="min-h-5 pt-1 text-[14px] text-accent" role={touched && amountError ? 'alert' : undefined}>
+        <p id={`${formId}-amount-error`} className="min-h-5 pt-1 text-center text-[14px] text-accent group-data-keyboard/sheet:w-full" role={touched && amountError ? 'alert' : undefined}>
           {touched && amountError}
         </p>
       </div>
@@ -252,11 +260,12 @@ function Fields({ formId, panel, existing, onValid }: FieldsProps) {
                 placeholder="Real"
                 value={actual}
                 onChange={(e) => setActual(e.target.value.replace(/[^\d.,]/g, '').slice(0, 12))}
-                onBlur={() => actualCents !== null && setActual(formatNumber(actualCents))}
+                {...pad.field(`${formId}-actual`, setActual, () => actualCents !== null && setActual(formatNumber(actualCents)))}
                 aria-invalid={!!actualError}
                 aria-describedby={`${formId}-actual-hint`}
                 className="tnum h-[52px] w-full min-w-0 bg-transparent text-right text-[16px] outline-none"
               />
+              {pad.activeId === `${formId}-actual` && <Caret />}
               <span className="-ml-2 text-[16px] text-ink-2">€</span>
             </label>
             <p id={`${formId}-actual-hint`} className={`px-4 pt-1.5 text-[14px] leading-snug ${actualError ? 'text-accent' : 'text-ink-2'}`}>

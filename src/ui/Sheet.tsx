@@ -1,13 +1,30 @@
 import { X } from 'lucide-react';
 import { AnimatePresence, useDragControls } from 'motion/react';
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode, type TouchEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from '@/ui/motion';
 import { keepPanelStill, useCalm, useKeyboardArea } from './hooks';
 
 const FOCUSABLE = 'a[href],button:not(:disabled),input:not(:disabled),select,summary,[tabindex="0"]';
+const TEXT_FIELD = 'input:not([type=radio],[type=color],[type=file])';
 /** Paneles abiertos, del más antiguo al más reciente. Solo el último atiende al teclado. */
 const stack: string[] = [];
+
+/**
+ * Deja quieta la página de detrás. En iOS no basta con ocultar el desbordamiento: si estaba desplazada, al salir
+ * el teclado la mueve y se lleva el panel. Fijada y sin desplazamiento, no hay nada que mover.
+ */
+let pageTop = 0;
+function holdPage(): void {
+  pageTop = window.scrollY;
+  document.documentElement.style.overflow = 'hidden';
+  Object.assign(document.body.style, { position: 'fixed', insetInline: '0', top: `${-pageTop}px` });
+}
+function releasePage(): void {
+  document.documentElement.style.overflow = '';
+  Object.assign(document.body.style, { position: '', insetInline: '', top: '' });
+  window.scrollTo({ top: pageTop, behavior: 'instant' });
+}
 
 interface Props {
   open: boolean;
@@ -27,19 +44,30 @@ export function Sheet({ open, onClose, title, leading, footer, tall, children }:
   const id = useId();
   const panel = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
+  const touchStart = useRef({ x: 0, y: 0 });
   const drag = useDragControls();
   const calm = useCalm();
   const area = useKeyboardArea();
   const close = useRef(onClose);
   close.current = onClose;
 
+  /** Como en las aplicaciones de iOS, deslizar el contenido guarda el teclado y devuelve el sitio que ocupaba. */
+  const hideKeyboardOnScroll = (event: TouchEvent) => {
+    const field = document.activeElement as HTMLInputElement | null;
+    const touch = event.touches[0];
+    if (!touch || !field?.matches(TEXT_FIELD) || !(area || field.readOnly) || !content.current?.contains(field) || field === event.target) return;
+    const x = Math.abs(touch.clientX - touchStart.current.x);
+    const y = Math.abs(touch.clientY - touchStart.current.y);
+    if (y > 12 && y > x) field.blur();
+  };
+
   useEffect(() => {
     if (!open) return;
     const previous = document.activeElement as HTMLElement | null;
+    if (stack.length === 0) holdPage();
     stack.push(id);
     const root = document.getElementById('root')!;
     root.inert = true;
-    document.documentElement.style.overflow = 'hidden';
     if (!panel.current?.contains(document.activeElement)) panel.current?.focus({ preventScroll: true });
 
     const onKey = (event: KeyboardEvent) => {
@@ -67,7 +95,7 @@ export function Sheet({ open, onClose, title, leading, footer, tall, children }:
       stack.splice(stack.indexOf(id), 1);
       if (stack.length === 0) {
         root.inert = false;
-        document.documentElement.style.overflow = '';
+        releasePage();
       }
       previous?.focus({ preventScroll: true });
     };
@@ -96,7 +124,7 @@ export function Sheet({ open, onClose, title, leading, footer, tall, children }:
             tabIndex={-1}
             data-keyboard={area ? '' : undefined}
             onFocus={(e) => {
-              if (e.target.matches('input:not([type=radio],[type=color],[type=file])') && content.current) keepPanelStill(e.target, content.current);
+              if (e.target.matches(TEXT_FIELD) && content.current) keepPanelStill(e.target, content.current);
             }}
             className={`group/sheet relative flex w-full max-w-[520px] flex-col overflow-hidden rounded-t-[28px] bg-raised shadow-float outline-none sm:rounded-[28px] ${tall ? 'max-sm:h-full' : ''}`}
             style={{ maxHeight: 'calc(100% - max(env(safe-area-inset-top), 12px) - 12px)' }}
@@ -121,7 +149,15 @@ export function Sheet({ open, onClose, title, leading, footer, tall, children }:
                 </button>
               </div>
             </div>
-            <div ref={content} className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 ${footer ? 'pb-4' : 'pb-[max(env(safe-area-inset-bottom),24px)]'}`}>
+            <div
+              ref={content}
+              onTouchStart={(e) => {
+                const touch = e.touches[0]!;
+                touchStart.current = { x: touch.clientX, y: touch.clientY };
+              }}
+              onTouchMove={hideKeyboardOnScroll}
+              className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 ${footer ? 'pb-4' : 'pb-[max(env(safe-area-inset-bottom),24px)]'}`}
+            >
               {children}
             </div>
             {footer && (
