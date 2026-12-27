@@ -9,6 +9,8 @@ export type Panel =
   | { type: 'month' }
   | { type: 'manage' }
   | { type: 'settings' }
+  | { type: 'groups' }
+  | { type: 'group'; id: string }
   | { type: 'catalog' }
   | { type: 'form'; subscriptionId?: string; name?: string; serviceId?: string; billId?: string; /** Mes del recibo que se está viendo. */ month?: MonthIndex };
 

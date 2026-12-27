@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { categoryOf, recognizeService, recognizeBill, searchCatalog, SERVICES } from '@/data/catalog';
 import { BILLS } from '@/data/bills';
+import { groupId, newCode, readCode, seal, unseal } from '@/data/groupsApi';
 import { demoSubscriptions } from '@/data/demo';
 import { BackupError, createBackup, parseBackup } from '@/domain/backup';
 import { chargeDate, chargesInMonth, formatCharge, groupByDay, nextCharges, summarizeMonth } from '@/domain/charges';
 import { daysInMonth, monthIndex, relativeDay, toIso, weekdayOf } from '@/domain/date';
-import { forOtherPerson, ownCents } from '@/domain/household';
+import { applyContent, contentOf, isOwnCost, isPaid, markPaid, mergeContent, ownCents, partOf, readContent, sameContent, type GroupContent, type GroupItem, type Member } from '@/domain/groups';
 import { formatEuros, parseEuros } from '@/domain/money';
 import { computeStats } from '@/domain/stats';
 import { GLYPHS } from '@/ui/glyphs';
@@ -189,40 +190,123 @@ describe('recibos', () => {
   });
 });
 
-describe('gastos compartidos', () => {
+describe('grupos', () => {
   const now = d(2026, 12, 27);
-  const rent = sub({ name: 'alquiler', amountCents: 80000, day: 28, shared: 'half' });
-  const power = sub({ name: 'luz', amountCents: 6000, day: 29, shared: 'theirs', estimated: true, actuals: { '2027-01': 7001 } });
-  const net = sub({ name: 'internet', amountCents: 3000, day: 30, shared: 'mine' });
+  const people = (...names: string[]): Member[] => names.map((name) => ({ id: name, name, joined: true }));
+  const plan = (members: Member[], me: string, shares?: Record<string, number>, group = 'g') => ({ group, payer: 'ana', ...(shares && { shares }), part: partOf(members, me, shares) });
+  const six = people('ana', 'bea', 'carl', 'dan', 'eva', 'fer');
+  const spotify = sub({ name: 'spotify', amountCents: 2099, day: 28, shared: plan(six, 'bea') });
+  const others = sub({ name: 'gas', amountCents: 5000, day: 29, shared: plan(six, 'bea', { ana: 1 }) });
   const own = sub({ name: 'netflix', amountCents: 1399, day: 31 });
-  const all = [rent, power, net, own];
 
-  it('solo suma la parte propia', () => {
+  it('las partes suman siempre el recibo exacto', () => {
+    for (const shares of [undefined, { ana: 1, bea: 2 }, { ana: 3, carl: 1, fer: 7 }, { nadie: 1 }] as (Record<string, number> | undefined)[])
+      for (const cents of [0, 1, 5, 2099, 80000, 99_999_999]) {
+        const parts = six.map((m) => ownCents({ shared: plan(six, m.id, shares) }, cents));
+        expect(parts.reduce((a, b) => a + b, 0)).toBe(cents);
+        if (!shares) expect(Math.max(...parts) - Math.min(...parts)).toBeLessThanOrEqual(1);
+      }
+  });
+  it('solo suma la parte propia en resumen, estadísticas y widgets', () => {
+    const all = [spotify, others, own];
+    const mine = ownCents(spotify, 2099) + 1399;
     const s = summarizeMonth(all, monthIndex(2026, 12), now);
-    expect([s.totalCents, s.listed.length, s.ownCount]).toEqual([40000 + 3000 + 1399, 4, 3]);
-    expect(formatCharge(s.charges[1]!)).toBe('≈\u00a060,00\u00a0€');
-    expect(nextCharges(all, now, 3).map((c) => c.subscription.name)).toEqual(['alquiler', 'internet', 'netflix']);
-    expect(buildWidgetSnapshot(all, now, 'papel')).toMatchObject({ pendingCount: 3, pendingCents: 44399 });
-  });
-  it('las estadísticas cuadran, también si todo lo paga la otra persona', () => {
+    expect([s.totalCents, s.listed.length, s.ownCount]).toEqual([mine, 3, 2]);
+    expect(formatCharge(s.charges[1]!)).toBe('50,00\u00a0€');
+    expect(nextCharges(all, now, 3).map((c) => c.subscription.name)).toEqual(['spotify', 'netflix', 'spotify']);
+    expect(buildWidgetSnapshot(all, now, 'papel')).toMatchObject({ pendingCount: 2, pendingCents: mine });
     const st = computeStats(all, now);
-    expect(st.yearlyCents).toBe(44399 * 12);
+    expect(st.yearlyCents).toBe(mine * 12);
     expect(st.yearlyCents).toBe(st.forecast.reduce((a, f) => a + f.cents, 0));
-    expect(computeStats([power], now)).toMatchObject({ activeCount: 0, yearlyCents: 0, ranking: [] });
+    expect(computeStats([others], now)).toMatchObject({ activeCount: 0, yearlyCents: 0, ranking: [] });
   });
-  it('reparte también el importe real y redondea hacia arriba el céntimo impar', () => {
-    expect(chargesInMonth([{ ...power, shared: 'half' }], monthIndex(2027, 1))[0]).toMatchObject({ amountCents: 3501, fullCents: 7001 });
-    expect(ownCents({}, 7001)).toBe(7001);
+  it('cada grupo recibe solo lo suyo y cada persona ve su parte', () => {
+    const home = { ...sub({ name: 'luz' }), shared: plan(six, 'bea', undefined, 'casa') };
+    const sent = contentOf({ id: 'g', name: 'Amigos', members: six }, [spotify, own, home, { ...others, nota: 'privada' } as Subscription]);
+    expect(sent.items.map((i) => i.name)).toEqual(['gas', 'spotify']);
+    expect(JSON.stringify(sent)).not.toMatch(/netflix|luz|casa|privada|part"/);
+    const received = applyContent([own], { id: 'g', me: 'ana' }, sent, new Set(), () => 'n');
+    expect(received[0]).toBe(own);
+    expect(isOwnCost(received[1]!)).toBe(true);
+    expect(contentOf({ id: 'g', name: 'Amigos', members: six }, received)).toEqual(sent);
   });
-  it('lo personal nunca se prepara para la otra persona, y los papeles se invierten', () => {
-    const sent = forOtherPerson(all);
-    expect(sent.map((s) => [s.name, s.amountCents, s.shared])).toEqual([['alquiler', 80000, 'half'], ['luz', 6000, 'mine'], ['internet', 3000, 'theirs']]);
-    expect(JSON.stringify(sent)).not.toContain('netflix');
-    expect(forOtherPerson([{ ...rent, nota: 'privada' } as Subscription])[0]).not.toHaveProperty('nota');
+  it('no toca gastos personales ni de otro grupo, ni siquiera con el mismo identificador', () => {
+    const sent = contentOf({ id: 'g', name: 'G', members: six }, [spotify]);
+    const personal = sub({ id: 'spotify', name: 'Mi Spotify' });
+    const result = applyContent([personal], { id: 'g', me: 'bea' }, sent, new Set(), () => 'nuevo');
+    expect(result.map((s) => [s.id, s.name])).toEqual([['nuevo', 'Mi Spotify'], ['spotify', 'spotify']]);
+    expect(applyContent([personal], { id: 'g', me: 'bea' }, { ...sent, items: [] }, new Set(), () => 'x')).toEqual([personal]);
   });
-  it('la copia conserva el reparto y las anteriores se leen como personales', () => {
-    expect(parseBackup(JSON.stringify(createBackup(all)))).toEqual(all);
+  it('marca pagos por cobro y persona, y olvida los antiguos', () => {
+    const paid = markPaid({ '2025-01|bea': 1, '2026-01|bea': 1 }, '2027-01', { bea: true, carl: true });
+    expect(paid).toEqual({ '2026-01|bea': 1, '2027-01|bea': 1, '2027-01|carl': 1 });
+    expect(isPaid({ ...spotify.shared!, paid }, '2027-02', 'bea')).toBe(false);
+    expect(markPaid({ '2027-01|bea': 1 }, '2027-01', { bea: false })).toBeUndefined();
+  });
+
+  const content = contentOf({ id: 'g', name: 'G', members: six }, [spotify, others]);
+  const edit = (id: string, change: Partial<GroupItem>): GroupContent => ({ ...content, items: content.items.map((i) => (i.id === id ? { ...i, ...change } : i)) });
+  const without = (id: string) => ({ ...content, items: content.items.filter((i) => i.id !== id) });
+
+  it('une cambios de varias personas en el mismo gasto', () => {
+    const merged = mergeContent(
+      content,
+      { ...edit('gas', { amountCents: 6500, paid: { '2027-01|bea': 1 }, actuals: { '2027-02': 6200 } }), name: 'Casa' },
+      { ...edit('gas', { day: 9, paid: { '2027-01|carl': 1 }, actuals: { '2027-01': 6111 } }), members: people('ana', 'bea', 'gus') },
+    );
+    expect(merged.items[0]).toMatchObject({ amountCents: 6500, day: 9, paid: { '2027-01|bea': 1, '2027-01|carl': 1 }, actuals: { '2027-01': 6111, '2027-02': 6200 } });
+    expect([merged.name, merged.members.map((m) => m.id)]).toEqual(['Casa', ['ana', 'bea', 'gus']]);
+  });
+  it('propaga altas y bajas, y una edición gana a un borrado', () => {
+    expect(mergeContent(content, without('gas'), content).items.map((i) => i.id)).toEqual(['spotify']);
+    expect(mergeContent(content, content, without('gas')).items.map((i) => i.id)).toEqual(['spotify']);
+    expect(mergeContent(content, without('gas'), edit('gas', { day: 3 })).items).toHaveLength(2);
+    expect(mergeContent(content, edit('gas', { day: 3 }), without('gas')).items).toHaveLength(2);
+  });
+  it('todos los móviles acaban igual tras editar a la vez en cualquier orden', () => {
+    let seed = 7;
+    const random = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+    for (let round = 0; round < 60; round++) {
+      let server = content;
+      const phones = [0, 1, 2].map(() => ({ base: content, local: content }));
+      const sync = (p: (typeof phones)[number]) => { server = p.base = p.local = mergeContent(p.base, p.local, server); };
+      for (let step = 0; step < 25; step++) {
+        const p = phones[random(3)]!;
+        const items = [...p.local.items];
+        const at = random(items.length + 1);
+        const action = random(4);
+        if (action === 0) sync(p);
+        else if (!items[at]) items.push({ ...content.items[0]!, id: `n${round}-${step}` });
+        else if (action === 1) items.splice(at, 1);
+        else items[at] = { ...items[at]!, ...(action === 2 ? { amountCents: 1 + random(9999) } : { paid: { [`2027-0${1 + random(9)}|bea`]: 1 as const } }) };
+        if (action !== 0) p.local = { ...p.local, items };
+      }
+      for (const p of [...phones, ...phones]) sync(p);
+      for (const p of phones) expect(sameContent(p.local, server)).toBe(true);
+    }
+  });
+  it('rechaza el contenido entero si algo no se entiende', () => {
+    expect(readContent(JSON.parse(JSON.stringify(content)))).toEqual(content);
+    expect(readContent({ ...content, items: [...content.items, { id: 'x' }] })).toBeNull();
+    expect(readContent({ ...content, members: [{}] })).toBeNull();
+    expect(readContent([])).toBeNull();
+  });
+  it('cifra con el código y lo reconoce dentro de un mensaje', async () => {
+    const code = newCode();
+    const sealed = await seal(code, content);
+    expect(atob(sealed.split('.')[1]!)).not.toContain('spotify');
+    expect(await unseal(code, sealed)).toEqual(content);
+    await expect(unseal(newCode(), sealed)).rejects.toThrow();
+    expect(await groupId(code)).toMatch(/^[0-9a-f]{24}$/);
+    for (const text of [code, code.toLowerCase(), code.replaceAll('-', ''), ` ${code}\n`, `Únete a «Casa» en Al día (https://subscription-calendar-elm.pages.dev). Entra en Ajustes › Grupos y pega este código: ${code}`])
+      expect(readCode(text)).toBe(code);
+    for (const text of ['', 'hola', code.slice(0, -1), `${code}7`]) expect(readCode(text)).toBeNull();
+  });
+  it('la copia conserva el reparto, y las anteriores se leen como personales', () => {
+    const subs = [{ ...spotify, shared: { ...spotify.shared!, paid: { '2027-01|bea': 1 as const } } }, others, own];
+    expect(parseBackup(JSON.stringify(createBackup(subs)))).toEqual(subs);
     expect(parseBackup(JSON.stringify({ app: 'al-dia', version: 2, subscriptions: [own] }))).toEqual([own]);
-    expect(parseBackup(JSON.stringify(createBackup([{ ...own, shared: 'otro' as never }])))).toEqual([own]);
+    for (const shared of ['half', { group: 'g' }, { group: 'g', part: [2, 1, 3] }, { group: 'g', part: [0, 2, 1] }])
+      expect(parseBackup(JSON.stringify(createBackup([{ ...own, shared: shared as never }])))).toEqual([own]);
   });
 });

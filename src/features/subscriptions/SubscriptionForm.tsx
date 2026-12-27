@@ -1,20 +1,20 @@
-import { ArrowLeft, Check, ChevronDown, Pause, Pipette, Play, Trash2 } from 'lucide-react';
-import { AnimatePresence } from 'motion/react';
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { ArrowLeft, Check, Pause, Pipette, Play, Trash2 } from 'lucide-react';
+import { useEffect, useId, useState } from 'react';
 import { getBill } from '@/data/bills';
 import { getService, recognizeBill, recognizeService, SERVICES } from '@/data/catalog';
 import { useApp } from '@/data/store';
 import { CADENCES, isBillingMonth } from '@/domain/cadence';
 import { actualKey, chargeDate, nextCharges } from '@/domain/charges';
 import { capitalize, daysInMonth, formatDay, monthIndexOf, MONTHS, MONTHS_SHORT } from '@/domain/date';
-import { ownCents } from '@/domain/household';
-import { formatEuros, formatNumber, parseEuros } from '@/domain/money';
-import type { Cadence, Shared, Subscription, SubscriptionIcon } from '@/domain/types';
+import { markPaid } from '@/domain/groups';
+import { formatNumber, parseEuros } from '@/domain/money';
+import type { Cadence, Subscription, SubscriptionIcon } from '@/domain/types';
 import { BrandIcon } from '@/ui/BrandIcon';
 import { inkOn } from '@/ui/color';
-import { Button, Segmented } from '@/ui/controls';
+import { Button, Disclosure, PickButton, Segmented } from '@/ui/controls';
 import { GLYPHS } from '@/ui/glyphs';
 import { usePanel, usePanels, type Panel } from '@/ui/panels';
+import { planOf, SharingFields, type Sharing } from './SharingFields';
 import { Sheet } from '@/ui/Sheet';
 import { motion } from '@/ui/motion';
 
@@ -65,7 +65,7 @@ interface FieldsProps {
 }
 
 function Fields({ formId, panel, existing, onValid }: FieldsProps) {
-  const { add, update, setPaused, remove, now } = useApp();
+  const { groups, add, update, setPaused, remove, now } = useApp();
   const closeAll = usePanels((s) => s.closeAll);
   const close = usePanels((s) => s.close);
 
@@ -98,7 +98,9 @@ function Fields({ formId, panel, existing, onValid }: FieldsProps) {
   const [actual, setActual] = useState(receipt?.cents === undefined ? '' : formatNumber(receipt.cents));
   const showReceipt = receipt && (estimated || receipt.cents !== undefined);
 
-  const [shared, setShared] = useState<Shared | undefined>(existing?.shared);
+  const [sharing, setSharing] = useState<Sharing | null>(existing?.shared ?? null);
+  /** Marcas de «pagado» cambiadas aquí. Se aplican al guardar sobre lo último que haya llegado del grupo. */
+  const [paidChanges, setPaidChanges] = useState<Record<string, boolean>>({});
 
   const cents = parseEuros(amount);
   const actualCents = parseEuros(actual);
@@ -148,6 +150,8 @@ function Fields({ formId, panel, existing, onValid }: FieldsProps) {
       const { [receipt.key]: _previous, ...others } = actuals ?? {};
       actuals = actualCents === null ? others : { ...others, [receipt.key]: actualCents };
     }
+    const paid = receipt ? markPaid(existing?.shared?.paid, receipt.key, paidChanges) : existing?.shared?.paid;
+    const shared = planOf(sharing, groups, existing?.shared, paid);
     const draft = { name: name.trim(), amountCents: cents, cadence, day, month, icon, color, estimated, actuals, shared };
     if (existing) {
       update(existing.id, draft);
@@ -259,28 +263,15 @@ function Fields({ formId, panel, existing, onValid }: FieldsProps) {
           </div>
         )}
 
-        <Segmented
-          label="Tipo de gasto"
-          value={shared ? 'shared' : 'personal'}
-          onChange={(value) => setShared(value === 'shared' ? 'half' : undefined)}
-          options={[{ value: 'personal', label: 'Personal' }, { value: 'shared', label: 'Compartido en casa' }]}
+        <SharingFields
+          value={sharing}
+          onChange={setSharing}
+          previous={existing?.shared}
+          fullCents={(showReceipt ? actualCents : null) ?? receipt?.cents ?? cents ?? 0}
+          charge={existing?.shared && receipt ? receipt : null}
+          paidChanges={paidChanges}
+          onPaid={(member, paid) => setPaidChanges({ ...paidChanges, [member]: paid })}
         />
-        {shared && (
-          <div>
-            <p className="px-1 pt-1 pb-2 text-[14px] text-ink-2" aria-hidden>Lo paga</p>
-            <Segmented<Shared>
-              label="Quién lo paga"
-              value={shared}
-              onChange={setShared}
-              options={[{ value: 'half', label: 'A medias' }, { value: 'mine', label: 'Yo' }, { value: 'theirs', label: 'La otra persona' }]}
-            />
-            <p className="px-4 pt-1.5 text-[14px] leading-snug text-ink-2">
-              {shared === 'theirs'
-                ? 'Lo verás en el calendario, pero no sumará en tus totales.'
-                : `Escribe arriba el importe completo.${cents ? ` En tus totales contará ${formatEuros(ownCents({ shared }, cents))}.` : ''}`}
-            </p>
-          </div>
-        )}
 
         <div>
           <p className="px-1 pt-1 pb-2 text-[14px] text-ink-2" aria-hidden>Se cobra cada</p>
@@ -401,46 +392,5 @@ function Fields({ formId, panel, existing, onValid }: FieldsProps) {
         )}
       </div>
     </form>
-  );
-}
-
-function PickButton({ selected, label, onClick, children }: { selected: boolean; label: string; onClick: () => void; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      aria-pressed={selected}
-      onClick={onClick}
-      className={`press tnum h-10 rounded-xl text-[15px] font-medium ${selected ? 'bg-solid text-on-solid' : 'hover:bg-fill'}`}
-    >
-      {children}
-    </button>
-  );
-}
-
-function Disclosure({ label, value, open, onToggle, children }: { label: string; value: ReactNode; open: boolean; onToggle: () => void; children: ReactNode }) {
-  return (
-    <div className="rounded-2xl bg-fill">
-      <button type="button" aria-expanded={open} onClick={onToggle} className="flex min-h-[52px] w-full items-center justify-between gap-3 rounded-2xl px-4 text-[16px]">
-        <span>{label}</span>
-        <span className="flex items-center gap-2 text-ink-2">
-          <span className="whitespace-nowrap">{value}</span>
-          <motion.span animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.22 }}><ChevronDown size={18} /></motion.span>
-        </span>
-      </button>
-      <AnimatePresence initial={false}>
-        {open && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.28, ease: [0.22, 0.8, 0.24, 1] }}
-            className="overflow-hidden"
-          >
-            <div className="px-3 pt-1 pb-3.5">{children}</div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
   );
 }

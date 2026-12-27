@@ -3,7 +3,7 @@ import { AnimatePresence } from 'motion/react';
 import { useMemo } from 'react';
 import { useApp } from '@/data/store';
 import { formatCharge, nextCharges, summarizeMonth } from '@/domain/charges';
-import { isOwnCost } from '@/domain/household';
+import { isOwnCost } from '@/domain/groups';
 import { formatDay, monthIndexOf, monthName, relativeDay } from '@/domain/date';
 import type { Charge, PlainDate } from '@/domain/types';
 import { BrandIcon } from '@/ui/BrandIcon';

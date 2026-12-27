@@ -1,7 +1,6 @@
-import { Users } from 'lucide-react';
+import { ChevronDown, Users } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
 import { useId, type ButtonHTMLAttributes, type ReactNode } from 'react';
-import { SHARED_LABEL } from '@/domain/household';
-import type { Shared } from '@/domain/types';
 import { motion } from '@/ui/motion';
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { tone?: 'solid' | 'soft' | 'danger' };
@@ -73,12 +72,12 @@ export function Segmented<T extends string>({ label, value, options, onChange }:
 }
 
 /** Marca discreta junto al nombre de un gasto común. */
-export function SharedMark({ shared }: { shared?: Shared }) {
+export function SharedMark({ shared }: { shared?: unknown }) {
   if (!shared) return null;
   return (
-    <span title={SHARED_LABEL[shared]} className="flex-none text-ink-2">
+    <span title="Compartido" className="flex-none text-ink-2">
       <Users size={15} aria-hidden />
-      <span className="sr-only">{SHARED_LABEL[shared]}</span>
+      <span className="sr-only">Compartido</span>
     </span>
   );
 }
@@ -88,6 +87,47 @@ export function SectionTitle({ children, aside }: { children: ReactNode; aside?:
     <div className="flex items-baseline justify-between gap-3">
       <h2 className="text-[21px] font-semibold tracking-[-0.025em]">{children}</h2>
       {aside}
+    </div>
+  );
+}
+
+export function PickButton({ selected, label, onClick, children }: { selected: boolean; label: string; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-pressed={selected}
+      onClick={onClick}
+      className={`press tnum h-10 rounded-xl text-[15px] font-medium ${selected ? 'bg-solid text-on-solid' : 'hover:bg-fill'}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function Disclosure({ label, value, open, onToggle, children }: { label: string; value: ReactNode; open: boolean; onToggle: () => void; children: ReactNode }) {
+  return (
+    <div className="rounded-2xl bg-fill">
+      <button type="button" aria-expanded={open} onClick={onToggle} className="flex min-h-[52px] w-full items-center justify-between gap-3 rounded-2xl px-4 text-[16px]">
+        <span>{label}</span>
+        <span className="flex items-center gap-2 text-ink-2">
+          <span className="whitespace-nowrap">{value}</span>
+          <motion.span animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.22 }}><ChevronDown size={18} /></motion.span>
+        </span>
+      </button>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.28, ease: [0.22, 0.8, 0.24, 1] }}
+            className="overflow-hidden"
+          >
+            <div className="px-3 pt-1 pb-3.5">{children}</div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

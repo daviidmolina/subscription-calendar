@@ -29,7 +29,7 @@ export function Welcome() {
       </motion.div>
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15, duration: 0.6, ease: [0.22, 0.8, 0.24, 1] }}>
         <h1 className="text-[34px] leading-[1.08] font-semibold tracking-[-0.045em]">Tus suscripciones,<br />al día.</h1>
-        <p className="mt-3 text-[17px] leading-relaxed text-ink-2">Mira qué se renueva, cuándo y cuánto te queda por pagar. Todo se guarda solo en este dispositivo.</p>
+        <p className="mt-3 text-[17px] leading-relaxed text-ink-2">Mira qué se renueva, cuándo y cuánto te queda por pagar. Sin registro: todo se guarda en este dispositivo salvo lo que compartas.</p>
         <div className="mt-7 grid gap-3">
           <Button className="whitespace-nowrap max-[340px]:text-[15px]" onClick={startDemo}>Probar con datos de demostración</Button>
           <Button tone="soft" onClick={startEmpty}>Empezar desde cero</Button>

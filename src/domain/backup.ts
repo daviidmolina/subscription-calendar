@@ -1,5 +1,5 @@
 import { isCadence } from './cadence';
-import { isShared } from './household';
+import { readShared } from './groups';
 import { MAX_CENTS } from './money';
 import type { Subscription, SubscriptionIcon } from './types';
 
@@ -52,13 +52,14 @@ export function readSubscription(value: unknown): Subscription | null {
   const hasMonth = isIntegerBetween(value.month, 1, 12);
   if (value.cadence !== 'monthly' && !hasMonth) return null;
   const actuals = readActuals(value.actuals);
+  const shared = readShared(value.shared);
   return {
     id: value.id,
     name,
     amountCents: value.amountCents,
     ...(value.estimated === true && { estimated: true }),
     ...(actuals && { actuals }),
-    ...(isShared(value.shared) && { shared: value.shared }),
+    ...(shared && { shared }),
     cadence: value.cadence,
     day: value.day,
     month: hasMonth ? (value.month as number) : 1,

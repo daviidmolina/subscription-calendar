@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { monthIndexOf, today, type MonthIndex } from '@/domain/date';
+import { applyContent, contentOf, type Group } from '@/domain/groups';
 import type { PlainDate, Settings, Subscription, SubscriptionDraft } from '@/domain/types';
 import { buildWidgetSnapshot } from '@/domain/widgetSnapshot';
 import { loadAll, saveAll } from './db';
@@ -17,6 +18,8 @@ interface State {
   storageOk: boolean;
   subscriptions: Subscription[];
   settings: Settings;
+  /** Grupos con los que se sincronizan gastos. */
+  groups: Group[];
   now: PlainDate;
   month: MonthIndex;
   toast: Toast | null;
@@ -27,10 +30,16 @@ interface State {
   update: (id: string, draft: SubscriptionDraft) => void;
   setPaused: (id: string, paused: boolean) => void;
   remove: (id: string) => void;
-  replaceAll: (subscriptions: Subscription[], message: string, demo?: boolean) => void;
+  replaceAll: (subscriptions: Subscription[], message: string, options?: { demo?: boolean; keepGroups?: boolean }) => void;
   startDemo: () => void;
   startEmpty: () => void;
   changeSettings: (settings: Partial<Settings>) => void;
+  /** Añade o sustituye un grupo y, si se indican, los gastos que han llegado de él, en una sola operación. */
+  saveGroup: (group: Group, subscriptions?: Subscription[]) => void;
+  /** Cambia el nombre o las personas de un grupo y recalcula la parte propia de sus gastos. */
+  editGroup: (id: string, change: Partial<Pick<Group, 'name' | 'members'>>) => void;
+  /** Deja de sincronizar un grupo. Sus gastos se quedan con la parte propia y encajan si se vuelve a entrar. */
+  forgetGroup: (id: string) => void;
   showToast: (message: string, undo?: () => void) => void;
   dismissToast: () => void;
 }
@@ -39,17 +48,17 @@ const DEFAULTS: Settings = { theme: 'auto', motion: 'auto', widgetDesign: 'papel
 
 const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('al-dia');
 /** `randomUUID` solo existe en contextos seguros; al probar por red local no está disponible. */
-const newId = () => crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+export const newId = () => crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 let toastId = 0;
 let saving: Promise<void> = Promise.resolve();
 
 export const useApp = create<State>((set, get) => {
   /** Aplica un cambio, lo guarda y avisa a las demás ventanas abiertas. */
-  const commit = (change: Partial<Pick<State, 'subscriptions' | 'settings'>>) => {
+  const commit = (change: Partial<Pick<State, 'subscriptions' | 'settings' | 'groups'>>) => {
     set(change);
-    const { subscriptions, settings } = get();
+    const { subscriptions, settings, groups } = get();
     saving = saving
-      .then(() => saveAll(subscriptions, settings))
+      .then(() => saveAll(subscriptions, settings, groups))
       .then(() => {
         set({ storageOk: true });
         channel?.postMessage('changed');
@@ -63,6 +72,7 @@ export const useApp = create<State>((set, get) => {
     storageOk: true,
     subscriptions: [],
     settings: DEFAULTS,
+    groups: [],
     now,
     month: monthIndexOf(now),
     toast: null,
@@ -87,7 +97,9 @@ export const useApp = create<State>((set, get) => {
       get().showToast(`Has añadido ${draft.name}`);
     },
     update: (id, draft) => {
-      commit({ subscriptions: get().subscriptions.map((s) => (s.id === id ? { ...s, ...draft } : s)) });
+      // Al entrar en un grupo estrena identificador: el antiguo puede existir en otro móvil, por ejemplo tras pasarse una copia.
+      const move = (s: Subscription) => (draft.shared && draft.shared.group !== s.shared?.group ? { id: newId() } : {});
+      commit({ subscriptions: get().subscriptions.map((s) => (s.id === id ? { ...s, ...draft, ...move(s) } : s)) });
       get().showToast('Cambios guardados');
     },
     setPaused: (id, paused) => {
@@ -103,20 +115,37 @@ export const useApp = create<State>((set, get) => {
       const removed = get().subscriptions[position];
       if (!removed) return;
       commit({ subscriptions: get().subscriptions.filter((s) => s.id !== id) });
-      get().showToast(`Has eliminado ${removed.name}`, () => {
+      get().showToast(`Has eliminado ${removed.name}${get().groups.some((g) => g.id === removed.shared?.group) ? ' para todos' : ''}`, () => {
         commit({ subscriptions: get().subscriptions.toSpliced(position, 0, removed) });
       });
     },
-    replaceAll: (subscriptions, message, demo = false) => {
-      const { subscriptions: previous, settings } = get();
-      commit({ subscriptions, settings: { ...settings, onboarded: true, demo } });
-      get().showToast(message, () => commit({ subscriptions: previous, settings: { ...get().settings, demo: settings.demo } }));
+    replaceAll: (subscriptions, message, { demo = false, keepGroups = false } = {}) => {
+      const { subscriptions: previous, settings, groups } = get();
+      const kept = keepGroups ? groups : [];
+      const isKept = (s: Subscription) => kept.some((g) => g.id === s.shared?.group);
+      // Una copia antigua no debe deshacer lo que el grupo ha cambiado después: lo de los grupos se queda como está.
+      const list = [...subscriptions.filter((s) => !isKept(s)), ...previous.filter(isKept)];
+      commit({ subscriptions: list, settings: { ...settings, onboarded: true, demo }, groups: kept });
+      get().showToast(message, () => commit({ subscriptions: previous, settings: { ...get().settings, demo: settings.demo }, groups }));
     },
     startDemo: () => {
       commit({ subscriptions: demoSubscriptions(get().now), settings: { ...get().settings, onboarded: true, demo: true } });
     },
     startEmpty: () => commit({ subscriptions: [], settings: { ...get().settings, onboarded: true, demo: false } }),
     changeSettings: (settings) => commit({ settings: { ...get().settings, ...settings } }),
+    saveGroup: (group, subscriptions = get().subscriptions) => {
+      const { groups } = get();
+      const exists = groups.some((g) => g.id === group.id);
+      commit({ groups: exists ? groups.map((g) => (g.id === group.id ? group : g)) : [...groups, group], subscriptions });
+    },
+    editGroup: (id, change) => {
+      const { groups, subscriptions, saveGroup } = get();
+      const group = groups.find((g) => g.id === id);
+      if (!group) return;
+      const next = { ...group, ...change };
+      saveGroup(next, applyContent(subscriptions, next, contentOf(next, subscriptions), new Set(), newId));
+    },
+    forgetGroup: (id) => commit({ groups: get().groups.filter((g) => g.id !== id) }),
 
     showToast: (message, undo) => set({ toast: { id: ++toastId, message, undo } }),
     dismissToast: () => set({ toast: null }),
@@ -125,8 +154,8 @@ export const useApp = create<State>((set, get) => {
 
 export async function hydrate(): Promise<void> {
   try {
-    const { subscriptions, settings } = await loadAll();
-    useApp.setState({ subscriptions, settings: { ...DEFAULTS, ...settings }, ready: true, storageOk: true });
+    const { subscriptions, settings, groups } = await loadAll();
+    useApp.setState({ subscriptions, settings: { ...DEFAULTS, ...settings }, groups, ready: true, storageOk: true });
   } catch {
     useApp.setState({ ready: true, storageOk: false });
   }

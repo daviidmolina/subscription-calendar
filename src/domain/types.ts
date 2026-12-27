@@ -1,7 +1,17 @@
 export type Cadence = 'monthly' | 'bimonthly' | 'quarterly' | 'semiannual' | 'yearly';
 
-/** Quién paga un gasto común de la casa, visto desde este dispositivo. */
-export type Shared = 'half' | 'mine' | 'theirs';
+/** Cómo se reparte un gasto común de un grupo. */
+export interface SharedPlan {
+  group: string;
+  /** Miembro al que le cobran el recibo completo. */
+  payer?: string;
+  /** Partes de cada miembro. Si falta, a partes iguales entre todos, también los que lleguen después. */
+  shares?: Record<string, number>;
+  /** Partes ya pagadas a quien paga el recibo, como «2027-01|miembro». Cada cobro empieza sin marcas. */
+  paid?: Record<string, 1>;
+  /** Tramo de esta persona, [desde, hasta, total]. Se recalcula al cambiar el grupo o el reparto. */
+  part: [from: number, to: number, total: number];
+}
 
 /** Icono de una suscripción: logotipo de marca, símbolo genérico o inicial del nombre. */
 export type SubscriptionIcon =
@@ -12,14 +22,14 @@ export type SubscriptionIcon =
 export interface Subscription {
   id: string;
   name: string;
-  /** Importe en céntimos. Nunca se guardan decimales. Siempre el recibo completo, aunque se pague entre dos. En los recibos variables es el estimado. */
+  /** Importe en céntimos. Nunca se guardan decimales. Siempre el recibo completo, aunque se pague entre varios. En los recibos variables es el estimado. */
   amountCents: number;
   /** El importe cambia de un recibo a otro (luz, agua…). */
   estimated?: boolean;
   /** Importes reales ya conocidos, en céntimos, por mes de cobro («2027-01»). */
   actuals?: Record<string, number>;
-  /** Gasto común de la casa. Si falta, es personal. */
-  shared?: Shared;
+  /** Gasto común de un grupo. Si falta, es personal. */
+  shared?: SharedPlan;
   cadence: Cadence;
   /** Día elegido por la persona (1–31). No se modifica en los meses más cortos. */
   day: number;

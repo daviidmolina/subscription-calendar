@@ -2,7 +2,7 @@ import { Pause, Play, Plus } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import { useApp } from '@/data/store';
 import { describeSchedule } from '@/domain/cadence';
-import { isOwnCost, ownCents } from '@/domain/household';
+import { isOwnCost, ownCents } from '@/domain/groups';
 import { formatEuros } from '@/domain/money';
 import type { Subscription } from '@/domain/types';
 import { BrandIcon } from '@/ui/BrandIcon';

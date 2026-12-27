@@ -2,7 +2,7 @@ import { categoryOf, type CategoryId } from '@/data/catalog';
 import { MONTHS_BETWEEN } from './cadence';
 import { chargesInMonth, totalOf } from './charges';
 import { monthIndexOf, type MonthIndex } from './date';
-import { isOwnCost, ownCents } from './household';
+import { isOwnCost, ownCents } from './groups';
 import { sumCents } from './money';
 import type { PlainDate, Subscription } from './types';
 

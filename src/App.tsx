@@ -8,6 +8,8 @@ import { MonthPicker } from '@/features/calendar/MonthPicker';
 import { ChargeList } from '@/features/charges/ChargeList';
 import { Summary } from '@/features/charges/Summary';
 import { Welcome } from '@/features/onboarding/Welcome';
+import { GroupPanel } from '@/features/groups/GroupPanel';
+import { GroupsPanel } from '@/features/groups/GroupsPanel';
 import { SettingsPanel } from '@/features/settings/SettingsPanel';
 import { StatsScreen } from '@/features/stats/StatsScreen';
 import { Catalog } from '@/features/subscriptions/Catalog';
@@ -65,6 +67,8 @@ function Shell() {
       <Catalog />
       <SubscriptionForm />
       <SettingsPanel />
+      <GroupsPanel />
+      <GroupPanel />
       <ToastHost />
     </>
   );

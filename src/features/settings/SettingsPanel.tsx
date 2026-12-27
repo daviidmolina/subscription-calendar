@@ -1,4 +1,4 @@
-import { Download, FlaskConical, MonitorSmartphone, Moon, RotateCcw, Smartphone, Sun, Upload, type LucideIcon } from 'lucide-react';
+import { Download, FlaskConical, Users, MonitorSmartphone, Moon, RotateCcw, Smartphone, Sun, Upload, type LucideIcon } from 'lucide-react';
 import { useRef, type ReactNode } from 'react';
 import { demoSubscriptions } from '@/data/demo';
 import { useApp } from '@/data/store';
@@ -14,7 +14,8 @@ import { isIos, isStandalone, useInstall } from './install';
 export function SettingsPanel() {
   const panel = usePanel('settings');
   const close = usePanels((s) => s.close);
-  const { settings, subscriptions, now, storageOk, changeSettings, replaceAll, showToast } = useApp();
+  const open = usePanels((s) => s.open);
+  const { settings, subscriptions, groups, now, storageOk, changeSettings, replaceAll, showToast } = useApp();
   const file = useRef<HTMLInputElement>(null);
   const install = useInstall();
   const systemCalm = useSystemCalm();
@@ -27,7 +28,7 @@ export function SettingsPanel() {
     if (!chosen) return;
     try {
       const restored = parseBackup(await chosen.text());
-      replaceAll(restored, restored.length === 1 ? '1 cargo importado' : `${restored.length} cargos importados`);
+      replaceAll(restored, restored.length === 1 ? '1 cargo importado' : `${restored.length} cargos importados`, { keepGroups: true });
       close('settings');
     } catch (error) {
       showToast(error instanceof BackupError ? error.message : 'No se ha podido leer el archivo.');
@@ -69,7 +70,11 @@ export function SettingsPanel() {
         </div>
       </Group>
 
-      <Group title="Copia de seguridad" note="Al importar una copia se sustituyen las suscripciones y recibos actuales. Podrás deshacerlo.">
+      <Group title="Grupos" note={groups.length ? undefined : 'Reparte el alquiler, la luz o un plan familiar con quien quieras.'}>
+        <Row icon={Users} label={groups.length ? `Mis grupos (${groups.length})` : 'Compartir gastos'} onClick={() => open({ type: 'groups' })} />
+      </Group>
+
+      <Group title="Copia de seguridad" note={`Al importar una copia se sustituyen las suscripciones y recibos actuales${groups.length ? ', salvo los de tus grupos' : ''}. Podrás deshacerlo.`}>
         <Row icon={Download} label="Exportar copia" onClick={save} disabled={subscriptions.length === 0} />
         <Row icon={Upload} label="Importar copia" onClick={() => file.current?.click()} />
         <input
@@ -84,12 +89,12 @@ export function SettingsPanel() {
         />
       </Group>
 
-      <Group title="Datos">
+      <Group title="Datos" note={groups.length ? 'En los dos casos sales también de tus grupos. Las demás personas conservan los gastos.' : undefined}>
         <Row
           icon={FlaskConical}
           label="Cargar datos de demostración"
           onClick={() => {
-            replaceAll(demoSubscriptions(now), 'Demostración cargada', true);
+            replaceAll(demoSubscriptions(now), 'Demostración cargada', { demo: true });
             close('settings');
           }}
         />
@@ -113,7 +118,7 @@ export function SettingsPanel() {
 
       <p className="px-4 pt-1 text-[14px] leading-relaxed text-ink-2">
         {storageOk
-          ? 'Tus datos se guardan solo en este dispositivo. No hay registro, ni conexión con tu banco, ni seguimiento. '
+          ? `${groups.length ? 'Los gastos de tus grupos se guardan cifrados en internet; el resto, solo en este dispositivo.' : 'Tus datos se guardan solo en este dispositivo.'} No hay registro, ni conexión con tu banco, ni seguimiento. `
           : 'Este navegador no permite guardar datos ahora mismo. Exporta una copia para no perder los cambios. '}
         Los cargos son previsiones según la fecha de renovación. Los logotipos pertenecen a sus respectivas marcas.
       </p>

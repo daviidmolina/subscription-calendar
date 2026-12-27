@@ -1,6 +1,6 @@
 import { isBillingMonth } from './cadence';
 import { daysBetween, daysInMonth, monthIndexOf, monthOf, yearOf, type MonthIndex } from './date';
-import { isOwnCost, ownCents } from './household';
+import { isOwnCost, ownCents } from './groups';
 import { formatEuros, sumCents } from './money';
 import type { Charge, PlainDate, Subscription } from './types';
 
@@ -44,7 +44,7 @@ export function chargesInMonth(subscriptions: readonly Subscription[], index: Mo
 
 export const totalOf = (charges: readonly Charge[]) => sumCents(charges.map((c) => c.amountCents));
 
-/** «≈ 60,00 €» mientras el importe sea una estimación. De lo que paga la otra persona se muestra el recibo completo. */
+/** «≈ 60,00 €» mientras el importe sea una estimación. De lo que pagan solo los demás se muestra el recibo completo. */
 export const formatCharge = (charge: Charge) =>
   `${charge.estimated ? '≈\u00a0' : ''}${formatEuros(isOwnCost(charge.subscription) ? charge.amountCents : charge.fullCents)}`;
 

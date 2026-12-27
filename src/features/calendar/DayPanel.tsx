@@ -3,7 +3,7 @@ import { useApp } from '@/data/store';
 import { CADENCE_LABEL } from '@/domain/cadence';
 import { chargesInMonth, formatCharge, totalOf } from '@/domain/charges';
 import { formatLongDay, monthIndexOf, relativeDay } from '@/domain/date';
-import { isOwnCost, SHARED_LABEL } from '@/domain/household';
+import { isOwnCost } from '@/domain/groups';
 import { formatEuros } from '@/domain/money';
 import { BrandIcon } from '@/ui/BrandIcon';
 import { usePanel, usePanels } from '@/ui/panels';
@@ -42,7 +42,7 @@ export function DayPanel() {
                   <span className="flex min-h-[66px] min-w-0 flex-1 items-center gap-3 border-b border-line group-last:border-0">
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[17px] font-medium tracking-[-0.015em]">{s.name}</span>
-                      <span className="block text-[14px] text-ink-2">{s.shared === 'half' ? `A medias de ${formatEuros(charge.fullCents)}` : s.shared ? SHARED_LABEL[s.shared] : charge.estimated ? 'Importe estimado' : CADENCE_LABEL[s.cadence]}</span>
+                      <span className="block text-[14px] text-ink-2">{s.shared ? (isOwnCost(s) ? `Tu parte de ${formatEuros(charge.fullCents)}` : 'Lo pagan otras personas') : charge.estimated ? 'Importe estimado' : CADENCE_LABEL[s.cadence]}</span>
                     </span>
                     <span className={`tnum text-[17px] font-medium ${isOwnCost(s) ? '' : 'text-ink-2'}`}>{formatCharge(charge)}</span>
                     <ChevronRight size={17} className="-ml-1 flex-none text-ink-3" />
