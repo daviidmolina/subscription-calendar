@@ -45,9 +45,18 @@ interface SegmentedProps<T extends string> {
 export function Segmented<T extends string>({ label, value, options, onChange }: SegmentedProps<T>) {
   const id = useId();
   return (
-    <div role="radiogroup" aria-label={label} className="flex rounded-[13px] bg-fill p-[3px]">
+    <div role="radiogroup" aria-label={label} className="relative flex rounded-[13px] bg-fill p-[3px]">
+      {/* Posición relativa al propio selector. Con `layoutId` la marca se descolocaba en iPhone al moverse el panel con el teclado. */}
+      <motion.span
+        aria-hidden
+        className="absolute inset-y-[3px] left-[3px] rounded-[10px] bg-raised shadow-[0_1px_3px_rgb(0_0_0/0.14)] dark:bg-fill-2"
+        style={{ width: `calc((100% - 6px) / ${options.length})` }}
+        initial={false}
+        animate={{ x: `${Math.max(options.findIndex((o) => o.value === value), 0) * 100}%` }}
+        transition={{ type: 'spring', stiffness: 500, damping: 38 }}
+      />
       {options.map((option) => (
-        <label key={option.value} className="relative flex-1 cursor-pointer text-center">
+        <label key={option.value} className="relative min-w-0 flex-1 cursor-pointer text-center">
           <input
             type="radio"
             name={id}
@@ -55,14 +64,7 @@ export function Segmented<T extends string>({ label, value, options, onChange }:
             checked={value === option.value}
             onChange={() => onChange(option.value)}
           />
-          {value === option.value && (
-            <motion.span
-              layoutId={id}
-              className="absolute inset-0 rounded-[10px] bg-raised shadow-[0_1px_3px_rgb(0_0_0/0.14)] dark:bg-fill-2"
-              transition={{ type: 'spring', stiffness: 500, damping: 38 }}
-            />
-          )}
-          <span className="relative flex min-h-[38px] items-center justify-center gap-1.5 rounded-[10px] px-1 whitespace-nowrap text-[14px] font-medium text-ink-2 peer-checked:text-ink peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
+          <span className="relative flex min-h-[38px] items-center justify-center gap-1.5 rounded-[10px] whitespace-nowrap text-[14px] font-medium text-ink-2 max-[350px]:text-[12px] peer-checked:text-ink peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
             {option.label}
           </span>
         </label>

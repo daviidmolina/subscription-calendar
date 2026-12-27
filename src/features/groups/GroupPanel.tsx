@@ -16,7 +16,7 @@ export function GroupPanel() {
   const close = usePanels((s) => s.close);
   const group = useApp((s) => s.groups.find((g) => g.id === panel?.id));
   return (
-    <Sheet open={!!panel && !!group} onClose={() => close('group')} title={group?.name ?? ''}>
+    <Sheet tall open={!!panel && !!group} onClose={() => close('group')} title={group?.name ?? ''}>
       {group && <Content key={group.id} group={group} />}
     </Sheet>
   );

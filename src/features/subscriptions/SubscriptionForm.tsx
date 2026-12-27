@@ -10,6 +10,7 @@ import { markPaid } from '@/domain/groups';
 import { formatNumber, parseEuros } from '@/domain/money';
 import type { Cadence, Subscription, SubscriptionIcon } from '@/domain/types';
 import { BrandIcon } from '@/ui/BrandIcon';
+import { canAutoFocus } from '@/ui/hooks';
 import { inkOn } from '@/ui/color';
 import { Button, Disclosure, PickButton, Segmented } from '@/ui/controls';
 import { GLYPHS } from '@/ui/glyphs';
@@ -181,18 +182,19 @@ function Fields({ formId, panel, existing, onValid }: FieldsProps) {
         submit();
       }}
     >
-      <div className="flex flex-col items-center pt-1 pb-5">
-        <motion.div key={icon.kind === 'initial' ? 'initial' : icon.id} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 24 }}>
+      <div className="flex flex-col items-center pt-1 pb-5 group-data-keyboard/sheet:pb-0">
+        {/* Con el teclado fuera, el sitio es para los datos. */}
+        <motion.div className="group-data-keyboard/sheet:hidden" key={icon.kind === 'initial' ? 'initial' : icon.id} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 24 }}>
           <BrandIcon icon={icon} name={name} color={color} size={68} />
         </motion.div>
-        <label className="mt-3 flex max-w-full items-baseline justify-center gap-1.5">
+        <label className="mt-3 flex max-w-full items-baseline group-data-keyboard/sheet:mt-0 justify-center gap-1.5">
           <span className="sr-only">{estimated ? 'Importe estimado en euros' : 'Importe en euros'}</span>
           <input
             id={`${formId}-amount`}
             inputMode="decimal"
             autoComplete="off"
             enterKeyHint="done"
-            autoFocus={!existing && !!name}
+            autoFocus={!existing && !!name && canAutoFocus()}
             placeholder="0,00"
             value={amount}
             onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, '').slice(0, 12))}
@@ -215,7 +217,7 @@ function Fields({ formId, panel, existing, onValid }: FieldsProps) {
             <span className="flex-none text-[16px]">Nombre</span>
             <input
               id={`${formId}-name`}
-              autoFocus={!existing && !name}
+              autoFocus={!existing && !name && canAutoFocus()}
               value={name}
               maxLength={60}
               placeholder="Servicio"

@@ -3,7 +3,7 @@ import { AnimatePresence, useDragControls } from 'motion/react';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from '@/ui/motion';
-import { useCalm, useKeyboardArea } from './hooks';
+import { keepPanelStill, useCalm, useKeyboardArea } from './hooks';
 
 const FOCUSABLE = 'a[href],button:not(:disabled),input:not(:disabled),select,summary,[tabindex="0"]';
 /** Paneles abiertos, del más antiguo al más reciente. Solo el último atiende al teclado. */
@@ -26,6 +26,7 @@ interface Props {
 export function Sheet({ open, onClose, title, leading, footer, tall, children }: Props) {
   const id = useId();
   const panel = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
   const drag = useDragControls();
   const calm = useCalm();
   const area = useKeyboardArea();
@@ -93,7 +94,11 @@ export function Sheet({ open, onClose, title, leading, footer, tall, children }:
             aria-modal="true"
             aria-labelledby={`${id}-title`}
             tabIndex={-1}
-            className={`relative flex w-full max-w-[520px] flex-col overflow-hidden rounded-t-[28px] bg-raised shadow-float outline-none sm:rounded-[28px] ${tall ? 'max-sm:h-full' : ''}`}
+            data-keyboard={area ? '' : undefined}
+            onFocus={(e) => {
+              if (e.target.matches('input:not([type=radio],[type=color],[type=file])') && content.current) keepPanelStill(e.target, content.current);
+            }}
+            className={`group/sheet relative flex w-full max-w-[520px] flex-col overflow-hidden rounded-t-[28px] bg-raised shadow-float outline-none sm:rounded-[28px] ${tall ? 'max-sm:h-full' : ''}`}
             style={{ maxHeight: 'calc(100% - max(env(safe-area-inset-top), 12px) - 12px)' }}
             initial={calm ? { opacity: 0 } : { y: '100%', opacity: 1 }}
             animate={{ y: 0, opacity: 1 }}
@@ -116,7 +121,7 @@ export function Sheet({ open, onClose, title, leading, footer, tall, children }:
                 </button>
               </div>
             </div>
-            <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 ${footer ? 'pb-4' : 'pb-[max(env(safe-area-inset-bottom),24px)]'}`}>
+            <div ref={content} className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 ${footer ? 'pb-4' : 'pb-[max(env(safe-area-inset-bottom),24px)]'}`}>
               {children}
             </div>
             {footer && (
