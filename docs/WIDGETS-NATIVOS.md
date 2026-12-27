@@ -31,6 +31,8 @@ El contrato es `WidgetSnapshot`, en `src/domain/widgetSnapshot.ts`:
 }
 ```
 
+`amountLabel` empieza por «≈» cuando el importe es una estimación (recibos variables como la luz).
+
 ## iOS (WidgetKit)
 
 1. Envuelve `dist/` con Capacitor y añade en Xcode una *Widget Extension*.

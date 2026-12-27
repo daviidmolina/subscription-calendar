@@ -29,10 +29,10 @@ export function StatsScreen() {
       <div className="mx-auto max-w-[640px] px-1 pt-10">
         <h1 className="text-[28px] font-semibold tracking-[-0.035em]">Aún no hay nada que sumar</h1>
         <p className="mt-2 max-w-[40ch] text-[16px] leading-relaxed text-ink-2">
-          {stats.pausedCount > 0 ? 'Todas tus suscripciones están en pausa. Reactiva alguna para ver tu gasto.' : 'Cuando añadas suscripciones verás aquí cuánto te cuestan al mes y al año.'}
+          {stats.pausedCount > 0 ? 'Lo tienes todo en pausa. Reactiva algo para ver tu gasto.' : 'Cuando añadas suscripciones o recibos verás aquí cuánto te cuestan al mes y al año.'}
         </p>
         <Button className="mt-6" onClick={() => open({ type: stats.pausedCount > 0 ? 'manage' : 'catalog' })}>
-          {stats.pausedCount > 0 ? 'Ver suscripciones' : 'Añadir suscripción'}
+          {stats.pausedCount > 0 ? 'Ver la lista' : 'Añadir'}
         </Button>
       </div>
     );
@@ -40,8 +40,8 @@ export function StatsScreen() {
 
   const facts: [string, string, string][] = [
     ['Gasto mensual recurrente', 'Solo lo que se cobra cada mes', formatEuros(stats.monthlyRecurringCents)],
-    ['Promedio al mes', 'Con los pagos anuales repartidos', formatEuros(stats.monthlyAverageCents)],
-    ['Suscripciones activas', stats.pausedCount > 0 ? `${stats.pausedCount} en pausa` : 'Ninguna en pausa', String(stats.activeCount)],
+    ['Promedio al mes', 'Con todos los pagos repartidos', formatEuros(stats.monthlyAverageCents)],
+    ['Cargos activos', stats.pausedCount > 0 ? `${stats.pausedCount} en pausa` : 'Ninguna en pausa', String(stats.activeCount)],
   ];
   return (
     <div className="mx-auto grid max-w-[1040px] grid-cols-[minmax(0,1fr)] gap-x-16 gap-y-12 lg:grid-cols-[repeat(2,minmax(0,1fr))]">
@@ -197,7 +197,7 @@ function Ranking({ ranking }: { ranking: Stats['ranking'] }) {
   const max = yearlyCents(ranking[0]!);
   return (
     <section className="px-1">
-      <SectionTitle aside={<span className="text-[14px] text-ink-2">Al año</span>}>Las más caras</SectionTitle>
+      <SectionTitle aside={<span className="text-[14px] text-ink-2">Al año</span>}>Lo más caro</SectionTitle>
       <ol className="-mx-2 mt-2">
         {ranking.map((s, i) => (
           <li key={s.id}>

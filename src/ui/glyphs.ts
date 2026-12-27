@@ -1,6 +1,7 @@
 import {
-  Baby, BookOpen, Car, Cloud, Dumbbell, Gamepad2, GraduationCap, Heart, House, Music, Newspaper, PawPrint,
-  Shield, Smartphone, Tv, Utensils, Wifi, Zap, type LucideIcon,
+  Baby, BookOpen, BriefcaseBusiness, Building2, Bus, Car, CircleParking, Cloud, Droplet, Dumbbell, Flame, Gamepad2,
+  GraduationCap, HandHeart, Heart, House, KeyRound, Landmark, Music, Newspaper, PawPrint, ReceiptEuro, Shield, Siren,
+  Smartphone, Trash2, Tv, Utensils, Wifi, Zap, type LucideIcon,
 } from 'lucide-react';
 
 /** Símbolos genéricos para servicios sin logotipo. */
@@ -22,5 +23,17 @@ export const GLYPHS: Record<string, { label: string; icon: LucideIcon }> = {
   coche: { label: 'Coche', icon: Car },
   comida: { label: 'Comida', icon: Utensils },
   mascota: { label: 'Mascota', icon: PawPrint },
+  agua: { label: 'Agua', icon: Droplet },
+  gas: { label: 'Gas', icon: Flame },
+  alquiler: { label: 'Alquiler', icon: KeyRound },
+  comunidad: { label: 'Comunidad', icon: Building2 },
+  banco: { label: 'Banco', icon: Landmark },
+  impuestos: { label: 'Impuestos', icon: ReceiptEuro },
+  basura: { label: 'Basura', icon: Trash2 },
+  alarma: { label: 'Alarma', icon: Siren },
+  garaje: { label: 'Garaje', icon: CircleParking },
+  transporte: { label: 'Transporte', icon: Bus },
+  trabajo: { label: 'Trabajo', icon: BriefcaseBusiness },
+  ong: { label: 'Donación', icon: HandHeart },
   familia: { label: 'Familia', icon: Baby },
 };

@@ -1,7 +1,7 @@
 import { Pause, Play, Plus } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import { useApp } from '@/data/store';
-import { MONTHS } from '@/domain/date';
+import { describeSchedule } from '@/domain/cadence';
 import { formatEuros } from '@/domain/money';
 import type { Subscription } from '@/domain/types';
 import { BrandIcon } from '@/ui/BrandIcon';
@@ -9,8 +9,6 @@ import { Button, IconButton } from '@/ui/controls';
 import { usePanel, usePanels } from '@/ui/panels';
 import { Sheet } from '@/ui/Sheet';
 import { motion } from '@/ui/motion';
-
-const describe = (s: Subscription) => (s.cadence === 'monthly' ? `Día ${s.day} de cada mes` : `Cada ${s.day} de ${MONTHS[s.month - 1]}`);
 
 export function ManagePanel() {
   const panel = usePanel('manage');
@@ -23,11 +21,11 @@ export function ManagePanel() {
     <Sheet
       open={!!panel}
       onClose={() => close('manage')}
-      title="Suscripciones"
-      footer={<Button className="w-full" onClick={() => open({ type: 'catalog' })}><Plus size={19} />Añadir suscripción</Button>}
+      title="Suscripciones y recibos"
+      footer={<Button className="w-full" onClick={() => open({ type: 'catalog' })}><Plus size={19} />Añadir</Button>}
     >
       {subscriptions.length === 0 && (
-        <p className="py-10 text-center text-[16px] leading-relaxed text-ink-2">Aquí verás todas tus suscripciones.<br />Todavía no has añadido ninguna.</p>
+        <p className="py-10 text-center text-[16px] leading-relaxed text-ink-2">Aquí verás tus suscripciones y recibos.<br />Todavía no has añadido ninguno.</p>
       )}
       <Group title={`Activas · ${active.length}`} list={active} />
       <Group title={`En pausa · ${paused.length}`} list={paused} />
@@ -62,9 +60,9 @@ function Group({ title, list }: { title: string; list: Subscription[] }) {
                 <span className="flex min-h-[64px] min-w-0 flex-1 items-center gap-3 border-b border-line group-last:border-0">
                   <span className="min-w-0 flex-1">
                     <span className={`block truncate text-[16px] font-medium tracking-[-0.015em] ${s.paused ? 'text-ink-2' : ''}`}>{s.name}</span>
-                    <span className="block truncate text-[14px] text-ink-2">{describe(s)}</span>
+                    <span className="block truncate text-[14px] text-ink-2">{describeSchedule(s)}</span>
                   </span>
-                  <span className={`tnum text-[16px] font-medium ${s.paused ? 'text-ink-2' : ''}`}>{formatEuros(s.amountCents)}</span>
+                  <span className={`tnum text-[16px] font-medium ${s.paused ? 'text-ink-2' : ''}`}>{s.estimated && '≈\u00a0'}{formatEuros(s.amountCents)}</span>
                 </span>
               </button>
               <IconButton label={s.paused ? `Reactivar ${s.name}` : `Pausar ${s.name}`} onClick={() => setPaused(s.id, !s.paused)}>

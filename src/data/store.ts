@@ -84,7 +84,7 @@ export const useApp = create<State>((set, get) => {
         createdAt: new Date().toISOString(),
       };
       commit({ subscriptions: [...get().subscriptions, subscription] });
-      get().showToast(`${draft.name} añadida`);
+      get().showToast(`Has añadido ${draft.name}`);
     },
     update: (id, draft) => {
       commit({ subscriptions: get().subscriptions.map((s) => (s.id === id ? { ...s, ...draft } : s)) });
@@ -94,7 +94,7 @@ export const useApp = create<State>((set, get) => {
       const target = get().subscriptions.find((s) => s.id === id);
       if (!target) return;
       commit({ subscriptions: get().subscriptions.map((s) => (s.id === id ? { ...s, paused } : s)) });
-      get().showToast(paused ? `${target.name} en pausa` : `${target.name} reactivada`, () => {
+      get().showToast(paused ? `${target.name} en pausa` : `Has reactivado ${target.name}`, () => {
         commit({ subscriptions: get().subscriptions.map((s) => (s.id === id ? { ...s, paused: !paused } : s)) });
       });
     },
@@ -103,7 +103,7 @@ export const useApp = create<State>((set, get) => {
       const removed = get().subscriptions[position];
       if (!removed) return;
       commit({ subscriptions: get().subscriptions.filter((s) => s.id !== id) });
-      get().showToast(`${removed.name} eliminada`, () => {
+      get().showToast(`Has eliminado ${removed.name}`, () => {
         commit({ subscriptions: get().subscriptions.toSpliced(position, 0, removed) });
       });
     },

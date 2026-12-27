@@ -1,9 +1,12 @@
 import { ArrowLeft, Check, ChevronDown, Pause, Pipette, Play, Trash2 } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import { useEffect, useId, useState, type ReactNode } from 'react';
-import { getService, recognizeService, SERVICES } from '@/data/catalog';
+import { getBill } from '@/data/bills';
+import { getService, recognizeBill, recognizeService, SERVICES } from '@/data/catalog';
 import { useApp } from '@/data/store';
-import { capitalize, daysInMonth, MONTHS, MONTHS_SHORT } from '@/domain/date';
+import { CADENCES, isBillingMonth } from '@/domain/cadence';
+import { actualKey, chargeDate, nextCharges } from '@/domain/charges';
+import { capitalize, daysInMonth, formatDay, monthIndexOf, MONTHS, MONTHS_SHORT } from '@/domain/date';
 import { formatNumber, parseEuros } from '@/domain/money';
 import type { Cadence, Subscription, SubscriptionIcon } from '@/domain/types';
 import { BrandIcon } from '@/ui/BrandIcon';
@@ -15,7 +18,11 @@ import { Sheet } from '@/ui/Sheet';
 import { motion } from '@/ui/motion';
 
 const COLORS = ['#c2412d', '#d97706', '#b08900', '#3f8f3a', '#0f8f83', '#2272d1', '#5b52cf', '#a43fa0', '#cf3d74', '#66615b'];
+const CADENCE_SHORT: Record<Cadence, string> = { monthly: 'Mes', bimonthly: '2 meses', quarterly: '3 meses', semiannual: '6 meses', yearly: 'Año' };
 type FormPanel = Extract<Panel, { type: 'form' }>;
+
+const isReceipt = (panel?: FormPanel) =>
+  !!panel && (!!panel.billId || !!recognizeBill(panel.name ?? '') || recognizeService(panel.name ?? '')?.category === 'hogar');
 
 /** Panel de alta y edición. El formulario se monta de nuevo en cada apertura, siempre limpio. */
 export function SubscriptionForm() {
@@ -30,7 +37,7 @@ export function SubscriptionForm() {
       open={!!panel}
       tall
       onClose={() => close('form')}
-      title={panel?.subscriptionId ? 'Editar suscripción' : 'Nueva suscripción'}
+      title={panel?.subscriptionId ? 'Editar' : isReceipt(panel) ? 'Nuevo recibo' : 'Nueva suscripción'}
       leading={
         fromCatalog && (
           <button type="button" aria-label="Volver al catálogo" className="press grid size-11 place-items-center" onClick={() => close('form')}>
@@ -62,23 +69,41 @@ function Fields({ formId, panel, existing, onValid }: FieldsProps) {
   const close = usePanels((s) => s.close);
 
   const initialService = panel.serviceId ? getService(panel.serviceId) : existing ? undefined : recognizeService(panel.name ?? '');
+  const initialBill = panel.billId ? getBill(panel.billId) : existing || initialService ? undefined : recognizeBill(panel.name ?? '');
   const [name, setName] = useState(existing?.name ?? panel.name ?? '');
   const [amount, setAmount] = useState(existing ? formatNumber(existing.amountCents) : '');
-  const [cadence, setCadence] = useState<Cadence>(existing?.cadence ?? 'monthly');
+  const [cadence, setCadence] = useState<Cadence>(existing?.cadence ?? initialBill?.cadence ?? 'monthly');
   const [day, setDay] = useState(existing?.day ?? now.day);
-  const [month, setMonth] = useState(existing?.cadence === 'yearly' ? existing.month : now.month);
-  const [icon, setIcon] = useState<SubscriptionIcon>(existing?.icon ?? (initialService ? { kind: 'brand', id: initialService.id } : { kind: 'initial' }));
-  const [color, setColor] = useState(existing?.color ?? initialService?.color ?? COLORS[5]!);
+  const [month, setMonth] = useState(existing && existing.cadence !== 'monthly' ? existing.month : now.month);
+  const [icon, setIcon] = useState<SubscriptionIcon>(
+    existing?.icon ??
+      (initialService ? { kind: 'brand', id: initialService.id } : initialBill ? { kind: 'glyph', id: initialBill.glyph } : { kind: 'initial' }),
+  );
+  const [color, setColor] = useState(existing?.color ?? initialService?.color ?? initialBill?.color ?? COLORS[5]!);
   /** Si la persona elige icono o color a mano, el nombre deja de decidir por ella. */
-  const [customized, setCustomized] = useState(!!existing);
+  const [customized, setCustomized] = useState(!!existing || !!panel.billId);
   const [touched, setTouched] = useState(false);
   const [openRow, setOpenRow] = useState<'day' | 'look' | null>(null);
 
+  const [estimated, setEstimated] = useState(existing?.estimated ?? initialBill?.estimated ?? false);
+  // Recibo concreto cuyo importe real se puede anotar: el del mes que se estaba viendo o, si no, el siguiente.
+  const [receipt] = useState(() => {
+    if (!existing) return null;
+    const date = panel.month === undefined ? nextCharges([{ ...existing, paused: false }], now, 1)[0]?.date : chargeDate(existing, panel.month);
+    if (!date) return null;
+    const key = actualKey(monthIndexOf(date));
+    return { date, key, cents: existing.actuals?.[key] };
+  });
+  const [actual, setActual] = useState(receipt?.cents === undefined ? '' : formatNumber(receipt.cents));
+  const showReceipt = receipt && (estimated || receipt.cents !== undefined);
+
   const cents = parseEuros(amount);
+  const actualCents = parseEuros(actual);
+  const actualError = showReceipt && actual.trim() && actualCents === null ? 'Escribe un importe válido, por ejemplo 63,20.' : null;
   const nameError = name.trim() ? null : 'Escribe el nombre del servicio.';
   const amountError =
     cents === null ? (amount.trim() ? 'Escribe un importe válido, por ejemplo 13,99.' : 'Escribe el importe.') : cents === 0 ? 'El importe debe ser mayor que cero.' : null;
-  const valid = !nameError && !amountError;
+  const valid = !nameError && !amountError && !actualError;
   // El botón vive en el pie del panel, fuera de este componente.
   useEffect(() => onValid(valid), [valid, onValid]);
 
@@ -89,7 +114,13 @@ function Fields({ formId, panel, existing, onValid }: FieldsProps) {
     if (service) {
       setIcon({ kind: 'brand', id: service.id });
       setColor(service.color);
-    } else if (icon.kind === 'brand') {
+      return;
+    }
+    const bill = recognizeBill(value);
+    if (bill) {
+      setIcon({ kind: 'glyph', id: bill.glyph });
+      setColor(bill.color);
+    } else if (icon.kind !== 'initial') {
       setIcon({ kind: 'initial' });
       setColor(COLORS[5]!);
     }
@@ -101,15 +132,20 @@ function Fields({ formId, panel, existing, onValid }: FieldsProps) {
   const changeMonth = (value: number) => {
     setMonth(value);
     // En un pago anual no se puede elegir el 31 de abril; el 29 de febrero sí.
-    setDay((d) => Math.min(d, daysInMonth(2024, value)));
+    if (cadence === 'yearly') setDay((d) => Math.min(d, daysInMonth(2024, value)));
   };
   const submit = () => {
     setTouched(true);
     if (!valid || cents === null) {
-      document.getElementById(nameError ? `${formId}-name` : `${formId}-amount`)?.focus();
+      document.getElementById(`${formId}-${nameError ? 'name' : amountError ? 'amount' : 'actual'}`)?.focus();
       return;
     }
-    const draft = { name: name.trim(), amountCents: cents, cadence, day, month, icon, color };
+    let actuals = existing?.actuals;
+    if (showReceipt) {
+      const { [receipt.key]: _previous, ...others } = actuals ?? {};
+      actuals = actualCents === null ? others : { ...others, [receipt.key]: actualCents };
+    }
+    const draft = { name: name.trim(), amountCents: cents, cadence, day, month, icon, color, estimated, actuals };
     if (existing) {
       update(existing.id, draft);
       close('form');
@@ -121,11 +157,13 @@ function Fields({ formId, panel, existing, onValid }: FieldsProps) {
 
   const maxDay = cadence === 'yearly' ? daysInMonth(2024, month) : 31;
   const hint =
-    cadence === 'monthly' && day > 28
-      ? 'En los meses más cortos se renovará el último día disponible.'
+    cadence !== 'yearly' && day > 28
+      ? 'En los meses más cortos se cobrará el último día disponible.'
       : cadence === 'yearly' && month === 2 && day === 29
-        ? 'En los años no bisiestos se renovará el 28 de febrero.'
+        ? 'En los años no bisiestos se cobrará el 28 de febrero.'
         : null;
+
+  const upcoming = nextCharges([{ id: '', name, amountCents: 0, cadence, day, month, icon, color, paused: false, createdAt: '' }], now, 1)[0];
 
   return (
     <form
@@ -141,7 +179,7 @@ function Fields({ formId, panel, existing, onValid }: FieldsProps) {
           <BrandIcon icon={icon} name={name} color={color} size={68} />
         </motion.div>
         <label className="mt-3 flex max-w-full items-baseline justify-center gap-1.5">
-          <span className="sr-only">Importe en euros</span>
+          <span className="sr-only">{estimated ? 'Importe estimado en euros' : 'Importe en euros'}</span>
           <input
             id={`${formId}-amount`}
             inputMode="decimal"
@@ -185,26 +223,63 @@ function Fields({ formId, panel, existing, onValid }: FieldsProps) {
         </div>
 
         <Segmented
-          label="Periodicidad"
-          value={cadence}
-          onChange={changeCadence}
-          options={[{ value: 'monthly', label: 'Cada mes' }, { value: 'yearly', label: 'Cada año' }]}
+          label="Tipo de importe"
+          value={estimated ? 'estimated' : 'fixed'}
+          onChange={(value) => setEstimated(value === 'estimated')}
+          options={[{ value: 'fixed', label: 'Importe fijo' }, { value: 'estimated', label: 'Varía cada vez' }]}
         />
+        {estimated && !showReceipt && (
+          <p className="px-4 text-[14px] leading-snug text-ink-2">Pon una cifra aproximada. Cuando llegue cada recibo podrás anotar el importe real.</p>
+        )}
+        {showReceipt && (
+          <div>
+            <label className="flex min-h-[52px] items-center gap-3 rounded-2xl bg-fill px-4 focus-within:ring-2 focus-within:ring-ink/25">
+              <span className="flex-none text-[16px]">Recibo del {formatDay(receipt.date)}</span>
+              <input
+                id={`${formId}-actual`}
+                inputMode="decimal"
+                autoComplete="off"
+                enterKeyHint="done"
+                placeholder="Real"
+                value={actual}
+                onChange={(e) => setActual(e.target.value.replace(/[^\d.,]/g, '').slice(0, 12))}
+                onBlur={() => actualCents !== null && setActual(formatNumber(actualCents))}
+                aria-invalid={!!actualError}
+                aria-describedby={`${formId}-actual-hint`}
+                className="tnum h-[52px] w-full min-w-0 bg-transparent text-right text-[16px] outline-none"
+              />
+              <span className="-ml-2 text-[16px] text-ink-2">€</span>
+            </label>
+            <p id={`${formId}-actual-hint`} className={`px-4 pt-1.5 text-[14px] leading-snug ${actualError ? 'text-accent' : 'text-ink-2'}`}>
+              {actualError ?? 'Anota lo que te han cobrado de verdad. Los demás recibos siguen con el importe de arriba.'}
+            </p>
+          </div>
+        )}
+
+        <div>
+          <p className="px-1 pt-1 pb-2 text-[14px] text-ink-2" aria-hidden>Se cobra cada</p>
+          <Segmented
+            label="Se cobra cada"
+            value={cadence}
+            onChange={changeCadence}
+            options={CADENCES.map((value) => ({ value, label: CADENCE_SHORT[value] }))}
+          />
+        </div>
 
         <Disclosure
-          label="Renovación"
-          value={cadence === 'monthly' ? `Día ${day}` : `${day} de ${MONTHS[month - 1]}`}
+          label="Cobro"
+          value={cadence === 'monthly' ? `Día ${day}` : cadence === 'yearly' || !upcoming ? `${day} de ${MONTHS[month - 1]}` : `Próximo: ${formatDay(upcoming.date)}`}
           open={openRow === 'day'}
           onToggle={() => setOpenRow(openRow === 'day' ? null : 'day')}
         >
-          {cadence === 'yearly' && (
-            <div className="mb-4 grid grid-cols-6 gap-1" role="group" aria-label="Mes de renovación">
+          {cadence !== 'monthly' && (
+            <div className="mb-4 grid grid-cols-6 gap-1" role="group" aria-label="Meses de cobro">
               {MONTHS_SHORT.map((label, i) => (
-                <PickButton key={label} selected={month === i + 1} label={capitalize(MONTHS[i]!)} onClick={() => changeMonth(i + 1)}>{label}</PickButton>
+                <PickButton key={label} selected={isBillingMonth(cadence, month, i + 1)} label={capitalize(MONTHS[i]!)} onClick={() => changeMonth(i + 1)}>{label}</PickButton>
               ))}
             </div>
           )}
-          <div className="grid grid-cols-7 gap-0.5" role="group" aria-label="Día de renovación">
+          <div className="grid grid-cols-7 gap-0.5" role="group" aria-label="Día de cobro">
             {Array.from({ length: maxDay }, (_, i) => (
               <PickButton key={i} selected={day === i + 1} label={`Día ${i + 1}`} onClick={() => setDay(i + 1)}>{i + 1}</PickButton>
             ))}
@@ -323,7 +398,7 @@ function Disclosure({ label, value, open, onToggle, children }: { label: string;
       <button type="button" aria-expanded={open} onClick={onToggle} className="flex min-h-[52px] w-full items-center justify-between gap-3 rounded-2xl px-4 text-[16px]">
         <span>{label}</span>
         <span className="flex items-center gap-2 text-ink-2">
-          {value}
+          <span className="whitespace-nowrap">{value}</span>
           <motion.span animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.22 }}><ChevronDown size={18} /></motion.span>
         </span>
       </button>

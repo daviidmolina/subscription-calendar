@@ -60,7 +60,7 @@ export function Segmented<T extends string>({ label, value, options, onChange }:
               transition={{ type: 'spring', stiffness: 500, damping: 38 }}
             />
           )}
-          <span className="relative flex min-h-[38px] items-center justify-center gap-1.5 rounded-[10px] px-2 text-[14px] font-medium text-ink-2 peer-checked:text-ink peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
+          <span className="relative flex min-h-[38px] items-center justify-center gap-1.5 rounded-[10px] px-1 whitespace-nowrap text-[14px] font-medium text-ink-2 peer-checked:text-ink peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
             {option.label}
           </span>
         </label>

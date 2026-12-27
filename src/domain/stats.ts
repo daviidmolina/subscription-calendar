@@ -1,10 +1,11 @@
 import { categoryOf, type CategoryId } from '@/data/catalog';
+import { MONTHS_BETWEEN } from './cadence';
 import { chargesInMonth, totalOf } from './charges';
 import { monthIndexOf, type MonthIndex } from './date';
 import { sumCents } from './money';
 import type { PlainDate, Subscription } from './types';
 
-export const yearlyCents = (s: Subscription) => (s.cadence === 'monthly' ? s.amountCents * 12 : s.amountCents);
+export const yearlyCents = (s: Subscription) => (s.amountCents * 12) / MONTHS_BETWEEN[s.cadence];
 
 export interface CategoryShare {
   id: CategoryId;
@@ -20,7 +21,7 @@ export interface Stats {
   /** Suma de las suscripciones mensuales. */
   monthlyRecurringCents: number;
   yearlyCents: number;
-  /** Gasto anual repartido en doce meses, con los pagos anuales incluidos. */
+  /** Gasto anual repartido en doce meses, con los pagos no mensuales incluidos. */
   monthlyAverageCents: number;
   ranking: Subscription[];
   distribution: CategoryShare[];
