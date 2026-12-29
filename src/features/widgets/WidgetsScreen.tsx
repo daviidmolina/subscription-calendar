@@ -4,8 +4,9 @@ import { useApp } from '@/data/store';
 import { monthIndexOf } from '@/domain/date';
 import type { WidgetDesign } from '@/domain/types';
 import { buildWidgetSnapshot } from '@/domain/widgetSnapshot';
+import { isIos } from '@/features/settings/install';
 import { Segmented } from '@/ui/controls';
-import { goTo, isEmbedded } from '@/ui/hooks';
+import { goTo, isEmbedded, useMedia } from '@/ui/hooks';
 import { motion } from '@/ui/motion';
 import { Widget, type WidgetSize } from './Widget';
 
@@ -19,6 +20,8 @@ export function WidgetsScreen() {
   const { subscriptions, now, settings, changeSettings, setMonth } = useApp();
   const design = settings.widgetDesign;
   const snapshot = useMemo(() => buildWidgetSnapshot(subscriptions, now, design), [subscriptions, now, design]);
+  // En el móvil no hay ventanas sueltas: el widget taparía la aplicación entera, sin botón para volver.
+  const hasWindows = useMedia('(hover: hover) and (pointer: fine)') && !isIos() && !isEmbedded;
   const openApp = () => {
     setMonth(monthIndexOf(now));
     goTo('calendario');
@@ -27,7 +30,11 @@ export function WidgetsScreen() {
     <div className="mx-auto max-w-[620px]">
       <div className="px-1">
         <h1 className="text-[30px] font-semibold tracking-[-0.04em]">Widgets</h1>
-        <p className="mt-1 max-w-[46ch] text-[16px] leading-relaxed text-ink-2">Con tus datos reales. Toca cualquiera para abrir el calendario.</p>
+        <p className="mt-1 max-w-[46ch] text-[16px] leading-relaxed text-ink-2">
+          {hasWindows
+            ? 'Con tus datos reales. Pulsa cualquiera para abrir el calendario, o sácalo a su propia ventana.'
+            : 'Vista previa con tus datos. De momento no se pueden poner en la pantalla de inicio del móvil.'}
+        </p>
       </div>
       <div className="mt-5">
         <Segmented<WidgetDesign>
@@ -58,7 +65,7 @@ export function WidgetsScreen() {
             <div className="flex min-h-11 items-center justify-center gap-2 pt-1.5 text-[14px]">
               <span className="font-medium">{name}</span>
               <span className="text-ink-2">{grid}</span>
-              {!isEmbedded && (
+              {hasWindows && (
                 <a
                   href={`./?widget=${size}`}
                   target="_blank"
