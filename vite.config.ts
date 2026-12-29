@@ -49,7 +49,6 @@ export default defineConfig(({ mode }) => ({
         shortcuts: [
           { name: 'Añadir suscripción', short_name: 'Añadir', url: './?accion=anadir' },
           { name: 'Estadísticas', url: './#estadisticas' },
-          { name: 'Widgets', url: './#widgets' },
         ],
       },
     }),

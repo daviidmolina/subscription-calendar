@@ -2,7 +2,6 @@ import { create } from 'zustand';
 import { monthIndexOf, today, type MonthIndex } from '@/domain/date';
 import { applyContent, contentOf, type Group } from '@/domain/groups';
 import type { PlainDate, Settings, Subscription, SubscriptionDraft } from '@/domain/types';
-import { buildWidgetSnapshot } from '@/domain/widgetSnapshot';
 import { loadAll, protectStorage, saveAll } from './db';
 import { demoSubscriptions } from './demo';
 
@@ -46,7 +45,7 @@ interface State {
   dismissToast: () => void;
 }
 
-const DEFAULTS: Settings = { theme: 'auto', motion: 'auto', widgetDesign: 'papel', onboarded: false, demo: false };
+const DEFAULTS: Settings = { theme: 'auto', motion: 'auto', onboarded: false, demo: false };
 
 const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('al-dia');
 /** `randomUUID` solo existe en contextos seguros; al probar por red local no está disponible. */
@@ -183,23 +182,3 @@ export async function hydrate(): Promise<void> {
 channel?.addEventListener('message', () => {
   if (!useApp.getState().loadFailed) void hydrate();
 });
-
-declare global {
-  interface Window {
-    /** Puente opcional que aporta la envoltura nativa. Consulta docs/WIDGETS-NATIVOS.md. */
-    AlDiaWidgets?: { update: (snapshotJson: string) => void };
-  }
-}
-
-/** Entrega los datos de los widgets a la envoltura nativa cada vez que cambian. */
-export function publishWidgets(): void {
-  if (!window.AlDiaWidgets) return;
-  const send = () => {
-    const { ready, subscriptions, now, settings } = useApp.getState();
-    if (ready) window.AlDiaWidgets?.update(JSON.stringify(buildWidgetSnapshot(subscriptions, now, settings.widgetDesign)));
-  };
-  send();
-  useApp.subscribe((state, previous) => {
-    if (state.subscriptions !== previous.subscriptions || state.now !== previous.now || state.settings !== previous.settings || state.ready !== previous.ready) send();
-  });
-}

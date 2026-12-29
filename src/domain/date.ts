@@ -43,7 +43,6 @@ export const monthName = (index: MonthIndex) => MONTHS[monthOf(index) - 1]!;
 export const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export const formatDay = (date: PlainDate) => `${date.day} de ${MONTHS[date.month - 1]}`;
-export const formatDayShort = (date: PlainDate) => `${date.day} ${MONTHS_SHORT[date.month - 1]}`;
 export const formatLongDay = (date: PlainDate) => `${capitalize(WEEKDAYS[weekdayOf(date)]!)}, ${formatDay(date)}`;
 export const toIso = (date: PlainDate) =>
   `${String(date.year).padStart(4, '0')}-${String(date.month).padStart(2, '0')}-${String(date.day).padStart(2, '0')}`;

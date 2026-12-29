@@ -1,4 +1,4 @@
-import { CalendarDays, ChartNoAxesColumn, LayoutGrid, List, Moon, Plus, Settings2, Sun, type LucideIcon } from 'lucide-react';
+import { CalendarDays, ChartNoAxesColumn, List, Moon, Plus, Settings2, Sun, type LucideIcon } from 'lucide-react';
 import { MotionConfig } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { useApp } from '@/data/store';
@@ -15,8 +15,6 @@ import { StatsScreen } from '@/features/stats/StatsScreen';
 import { Catalog } from '@/features/subscriptions/Catalog';
 import { ManagePanel } from '@/features/subscriptions/ManagePanel';
 import { SubscriptionForm } from '@/features/subscriptions/SubscriptionForm';
-import { StandaloneWidget } from '@/features/widgets/StandaloneWidget';
-import { WidgetsScreen } from '@/features/widgets/WidgetsScreen';
 import { Button, IconButton } from '@/ui/controls';
 import { useCalm, useMode, useMotionSync, useRoute, useThemeSync, useTodaySync, type Route } from '@/ui/hooks';
 import { usePanels } from '@/ui/panels';
@@ -25,7 +23,6 @@ import { ToastHost } from '@/ui/ToastHost';
 import { motion } from '@/ui/motion';
 
 const params = new URLSearchParams(window.location.search);
-const widget = params.get('widget');
 
 export function App() {
   useMotionSync();
@@ -46,7 +43,6 @@ export function App() {
       </Notice>
     );
   }
-  if (widget === 'small' || widget === 'medium' || widget === 'large') return <StandaloneWidget size={widget} />;
   return <MotionConfig reducedMotion={calm ? 'always' : 'never'}>{onboarded ? <Shell /> : <Welcome />}</MotionConfig>;
 }
 
@@ -69,7 +65,7 @@ function Shell() {
       <Header />
       <main className="mx-auto max-w-[1120px] px-4 pt-2 pb-[calc(max(env(safe-area-inset-bottom),14px)+104px)] min-[380px]:px-5 sm:px-8 sm:pt-6">
         <motion.div key={route} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32, ease: [0.22, 0.8, 0.24, 1] }}>
-          {route === 'estadisticas' ? <StatsScreen /> : route === 'widgets' ? <WidgetsScreen /> : <Home />}
+          {route === 'estadisticas' ? <StatsScreen /> : <Home />}
         </motion.div>
       </main>
       <TabBar route={route} />
@@ -140,7 +136,6 @@ function Header() {
 const TABS: { route: Route; label: string; icon: LucideIcon }[] = [
   { route: 'calendario', label: 'Calendario', icon: CalendarDays },
   { route: 'estadisticas', label: 'Estadísticas', icon: ChartNoAxesColumn },
-  { route: 'widgets', label: 'Widgets', icon: LayoutGrid },
 ];
 
 function TabBar({ route }: { route: Route }) {

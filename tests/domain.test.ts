@@ -11,7 +11,6 @@ import { formatEuros, parseEuros, typeAmount } from '@/domain/money';
 import { computeStats } from '@/domain/stats';
 import { GLYPHS } from '@/ui/glyphs';
 import type { Subscription } from '@/domain/types';
-import { buildWidgetSnapshot } from '@/domain/widgetSnapshot';
 
 const sub = (o: Partial<Subscription> = {}): Subscription => ({
   id: o.name ?? 'a', name: 'A', amountCents: 1000, cadence: 'monthly', day: 1, month: 1,
@@ -146,17 +145,6 @@ describe('catálogo', () => {
   });
 });
 
-it('los datos de los widgets coinciden con la pantalla principal', () => {
-  const now = d(2026, 12, 27);
-  const subs = demoSubscriptions(now);
-  const snap = buildWidgetSnapshot(subs, now, 'papel');
-  const month = summarizeMonth(subs, monthIndex(2026, 12), now);
-  expect(snap.pendingCents).toBe(month.headlineCents);
-  expect(snap.next).toHaveLength(3);
-  expect(snap.month.days.reduce((a, x) => a + x.colors.length, 0)).toBe(month.charges.length);
-  expect(JSON.parse(JSON.stringify(snap))).toEqual(snap);
-});
-
 describe('recibos', () => {
   const months = (s: Subscription) => Array.from({ length: 12 }, (_, i) => i + 1).filter((m) => iso(s, 2027, m));
   it('se cobran en los meses que tocan, también al cambiar de año', () => {
@@ -218,14 +206,13 @@ describe('grupos', () => {
         if (!shares) expect(Math.max(...parts) - Math.min(...parts)).toBeLessThanOrEqual(1);
       }
   });
-  it('solo suma la parte propia en resumen, estadísticas y widgets', () => {
+  it('solo suma la parte propia en resumen y estadísticas', () => {
     const all = [spotify, others, own];
     const mine = ownCents(spotify, 2099) + 1399;
     const s = summarizeMonth(all, monthIndex(2026, 12), now);
     expect([s.totalCents, s.listed.length, s.ownCount]).toEqual([mine, 3, 2]);
     expect(formatCharge(s.charges[1]!)).toBe('50,00\u00a0€');
     expect(nextCharges(all, now, 3).map((c) => c.subscription.name)).toEqual(['spotify', 'netflix', 'spotify']);
-    expect(buildWidgetSnapshot(all, now, 'papel')).toMatchObject({ pendingCount: 2, pendingCents: mine });
     const st = computeStats(all, now);
     expect(st.yearlyCents).toBe(mine * 12);
     expect(st.yearlyCents).toBe(st.forecast.reduce((a, f) => a + f.cents, 0));

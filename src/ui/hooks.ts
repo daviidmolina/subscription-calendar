@@ -143,10 +143,10 @@ export function keepPanelStill(field: HTMLElement, scroller: HTMLElement): void 
 /** Con pantalla táctil, enfocar un campo saca el teclado y tapa medio panel: se espera a que la persona lo toque. */
 export const canAutoFocus = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-export type Route = 'calendario' | 'estadisticas' | 'widgets';
+export type Route = 'calendario' | 'estadisticas';
 const readRoute = (): Route => {
   const hash = window.location.hash.slice(1);
-  return hash === 'estadisticas' || hash === 'widgets' ? hash : 'calendario';
+  return hash === 'estadisticas' ? hash : 'calendario';
 };
 export function useRoute(): Route {
   return useSyncExternalStore((notify) => {
