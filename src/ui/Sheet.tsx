@@ -50,6 +50,8 @@ export function Sheet({ open, onClose, title, leading, footer, tall, children }:
   const area = useKeyboardArea();
   const close = useRef(onClose);
   close.current = onClose;
+  /** Si se cierran varios paneles a la vez, el tapado se quita ya: fundidos a la par, se vería a través del de encima. */
+  const covered = stack.includes(id) && stack.at(-1) !== id;
 
   /** Como en las aplicaciones de iOS, deslizar el contenido guarda el teclado y devuelve el sitio que ocupaba. */
   const hideKeyboardOnScroll = (event: TouchEvent) => {
@@ -106,7 +108,7 @@ export function Sheet({ open, onClose, title, leading, footer, tall, children }:
   }, [open, id]);
 
   return createPortal(
-    <AnimatePresence>
+    <AnimatePresence custom={covered}>
       {open && (
         <div
           className="fixed inset-x-0 z-40 flex items-end justify-center sm:items-center sm:p-6"
@@ -134,7 +136,11 @@ export function Sheet({ open, onClose, title, leading, footer, tall, children }:
             style={{ maxHeight: 'calc(100% - max(env(safe-area-inset-top), 12px) - 12px)' }}
             initial={calm ? { opacity: 0 } : { y: '100%', opacity: 1 }}
             animate={{ y: 0, opacity: 1 }}
-            exit={calm ? { opacity: 0 } : { y: '110%', transition: { duration: 0.26, ease: [0.5, 0, 0.8, 0.4] } }}
+            variants={{
+              closed: (under: boolean) =>
+                calm ? { opacity: 0, transition: { duration: under ? 0 : 0.16 } } : { y: '110%', transition: { duration: 0.26, ease: [0.5, 0, 0.8, 0.4] } },
+            }}
+            exit="closed"
             transition={calm ? { duration: 0.16 } : { type: 'spring', stiffness: 380, damping: 38, mass: 0.9 }}
             drag="y"
             dragControls={drag}
@@ -165,7 +171,7 @@ export function Sheet({ open, onClose, title, leading, footer, tall, children }:
               {children}
             </div>
             {footer && (
-              <div className={`flex-none border-t border-line px-5 pt-3 ${area ? 'pb-3' : 'pb-[max(env(safe-area-inset-bottom),16px)]'}`}>{footer}</div>
+              <div className={`relative flex-none border-t border-line px-5 pt-3 ${area ? 'pb-3' : 'pb-[max(env(safe-area-inset-bottom),16px)]'}`}>{footer}</div>
             )}
           </motion.div>
         </div>

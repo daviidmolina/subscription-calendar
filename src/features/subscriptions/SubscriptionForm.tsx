@@ -222,7 +222,7 @@ function Fields({ formId, panel, existing, onValid, pad }: FieldsProps) {
             className="tnum min-w-[2ch] rounded-lg bg-transparent text-right text-[46px] leading-none font-semibold tracking-[-0.05em] outline-none"
             style={{ width: `${Math.max(amount.length, 4) * 0.6 + 0.15}em` }}
           />
-          {pad.activeId === `${formId}-amount` && <span className="contents text-[46px]"><Caret /></span>}
+          {pad.activeId === `${formId}-amount` && <span className="contents text-[46px]"><Caret className="-mx-1" /></span>}
           <span className="text-[34px] font-semibold text-ink-2">€</span>
         </label>
         <p id={`${formId}-amount-error`} className="min-h-5 pt-1 text-center text-[14px] text-accent group-data-keyboard/sheet:w-full" role={touched && amountError ? 'alert' : undefined}>
@@ -276,7 +276,7 @@ function Fields({ formId, panel, existing, onValid, pad }: FieldsProps) {
                 aria-describedby={`${formId}-actual-hint`}
                 className="tnum h-[52px] w-full min-w-0 bg-transparent text-right text-[16px] outline-none"
               />
-              {pad.activeId === `${formId}-actual` && <Caret />}
+              {pad.activeId === `${formId}-actual` && <Caret className="-ml-[11px] -mr-[3px]" />}
               <span className="-ml-2 text-[16px] text-ink-2">€</span>
             </label>
             <p id={`${formId}-actual-hint`} className={`px-4 pt-1.5 text-[14px] leading-snug ${actualError ? 'text-accent' : 'text-ink-2'}`}>
@@ -413,6 +413,7 @@ function Fields({ formId, panel, existing, onValid, pad }: FieldsProps) {
           </div>
         )}
       </div>
+      {pad.room}
     </form>
   );
 }

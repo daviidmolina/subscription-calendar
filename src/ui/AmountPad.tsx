@@ -1,4 +1,5 @@
 import { Delete } from 'lucide-react';
+import { AnimatePresence, useIsPresent } from 'motion/react';
 import { useCallback, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { typeAmount } from '@/domain/money';
 import { canAutoFocus, useCalm } from './hooks';
@@ -61,28 +62,40 @@ export function useAmountPad() {
     /** Envuelve el pie del panel: el teclado y, debajo, el botón de siempre. */
     const wrap = (children: ReactNode) => (
       <div onPointerDown={touch} onPointerUp={touch} onMouseDown={(event) => active && event.preventDefault()}>
-        {active && <Pad onKey={(key) => press(key, active.change)} />}
+        <AnimatePresence>{active && <Pad onKey={(key) => press(key, active.change)} />}</AnimatePresence>
         {children}
       </div>
     );
-    return { activeId: active?.id, field, wrap, close };
+    /** Hueco al final del formulario: permite subir lo que queda debajo del teclado. */
+    const room = active && <div aria-hidden style={{ height: PAD_HEIGHT }} />;
+    return { activeId: active?.id, field, wrap, room, close };
   }, [active, close, press]);
 }
 
 export type AmountPad = ReturnType<typeof useAmountPad>;
 
+/** Cuatro filas de 44, tres separaciones de 6, 12 de margen y la línea superior. */
+const PAD_HEIGHT = 207;
+
+/**
+ * Va por encima del contenido, justo sobre el pie, en lugar de quitarle sitio: así el formulario no cambia de alto
+ * de golpe al salir o esconderse el teclado. Con «Reducir movimiento» se funde; si no, sube desde el pie.
+ */
 function Pad({ onKey }: { onKey: (key: string) => void }) {
   const calm = useCalm();
+  const present = useIsPresent();
+  const hidden = calm ? { opacity: 0 } : { y: '100%' };
   return (
-    <motion.div
-      role="group"
-      aria-label="Teclado numérico"
-      className="overflow-hidden"
-      initial={calm ? false : { height: 0 }}
-      animate={{ height: 'auto' }}
-      transition={{ duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}
-    >
-      <div className="grid touch-manipulation grid-cols-3 gap-1.5 pb-3 select-none">
+    <div data-amount-pad className={`absolute inset-x-0 bottom-full overflow-hidden ${present ? '' : 'pointer-events-none'}`} style={{ height: PAD_HEIGHT }}>
+      <motion.div
+        role="group"
+        aria-label="Teclado numérico"
+        className="grid h-full touch-manipulation grid-cols-3 gap-1.5 border-t border-line bg-raised px-5 pt-3 select-none"
+        initial={hidden}
+        animate={calm ? { opacity: 1 } : { y: 0 }}
+        exit={hidden}
+        transition={calm ? { duration: 0.16 } : { duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}
+      >
         {KEYS.map((key) => (
           <button
             key={key}
@@ -94,10 +107,10 @@ function Pad({ onKey }: { onKey: (key: string) => void }) {
             {key === 'back' ? <Delete size={21} /> : key}
           </button>
         ))}
-      </div>
-    </motion.div>
+      </motion.div>
+    </div>
   );
 }
 
-/** El navegador no dibuja el cursor en un campo de solo lectura. */
-export const Caret = () => <span aria-hidden className="caret -ml-1 h-[0.85em] w-[2px] flex-none self-center rounded-full bg-ink" />;
+/** El navegador no dibuja el cursor en un campo de solo lectura. `className` compensa su hueco para que nada se mueva al salir. */
+export const Caret = ({ className }: { className: string }) => <span aria-hidden className={`caret ${className} h-[0.85em] w-[2px] flex-none self-center rounded-full bg-ink`} />;
