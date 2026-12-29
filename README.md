@@ -6,9 +6,9 @@
 
 ![Pantalla principal en escritorio](docs/capturas/escritorio.png)
 
-| Claro | Oscuro | Estadísticas | Widgets |
-| --- | --- | --- | --- |
-| ![Calendario en modo claro](docs/capturas/movil-claro.png) | ![Calendario en modo oscuro](docs/capturas/movil-oscuro.png) | ![Estadísticas](docs/capturas/estadisticas.png) | ![Widgets](docs/capturas/widgets.png) |
+| Claro | Oscuro | Estadísticas |
+| --- | --- | --- |
+| ![Calendario en modo claro](docs/capturas/movil-claro.png) | ![Calendario en modo oscuro](docs/capturas/movil-oscuro.png) | ![Estadísticas](docs/capturas/estadisticas.png) |
 
 *Capturas con los datos de demostración.*
 
@@ -21,7 +21,6 @@
 - **Catálogo de 46 servicios y 29 recibos del hogar** (luz, agua, alquiler, seguros…) que se reconocen al escribir su nombre.
 - **Recibos variables.** Cobro cada 1, 2, 3, 6 o 12 meses, con un importe estimado que se corrige recibo a recibo.
 - **Grupos.** El alquiler con quien vives o un plan familiar entre seis: se reparte a partes iguales o a medida, solo suma tu parte y se marca quién ha pagado ya. Se entra con un código.
-- **Widgets web en tres tamaños y tres diseños**, con un contrato de datos listo para WidgetKit y Glance.
 - **Accesible.** Teclado, lectores de pantalla, movimiento reducido y contraste AA revisado con axe en ambos modos.
 
 **Tecnología:** React, TypeScript, Vite, Tailwind CSS, Motion, Zustand, IndexedDB y Workbox.
@@ -66,13 +65,12 @@ La versión de Node se toma de `.node-version`. También sirve cualquier otro al
 
 | Carpeta | Contenido |
 | --- | --- |
-| `src/domain` | Reglas puras, sin React: fechas, importes en céntimos, cargos, estadísticas, copias y datos de los widgets |
+| `src/domain` | Reglas puras, sin React: fechas, importes en céntimos, cargos, estadísticas y copias |
 | `src/data` | IndexedDB, estado de la aplicación, catálogo de servicios y demostración |
-| `src/features` | Pantallas y paneles: calendario, cargos, suscripciones, estadísticas, widgets, ajustes y bienvenida |
+| `src/features` | Pantallas y paneles: calendario, cargos, suscripciones, estadísticas, ajustes y bienvenida |
 | `functions` | Servidor de los grupos: un buzón cifrado por grupo |
 | `src/ui` | Piezas compartidas: panel inferior, controles, iconos y cifras animadas |
 | `src/assets/logos` | Logotipos SVG locales |
-| `docs/WIDGETS-NATIVOS.md` | Cómo llevar los widgets a iOS y Android |
 
 ## Decisiones
 

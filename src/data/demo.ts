@@ -3,8 +3,8 @@ import type { Cadence, PlainDate, Subscription } from '@/domain/types';
 import { getService } from './catalog';
 
 /**
- * Suscripciones realistas, repartidas alrededor de hoy para que el resumen, el calendario
- * y los widgets tengan siempre algo que contar. Los importes son orientativos.
+ * Suscripciones realistas, repartidas alrededor de hoy para que el resumen y el calendario
+ * tengan siempre algo que contar. Los importes son orientativos.
  */
 export function demoSubscriptions(now: PlainDate): Subscription[] {
   const last = daysInMonth(now.year, now.month);
