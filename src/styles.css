@@ -550,6 +550,8 @@ button.cal-day:active {
 [data-calm]::view-transition-new(root) {
   animation-duration: 0.01ms !important;
   animation-delay: 0s !important;
+  /* Sin esto, una animación sin fin (el cursor de los importes) se repetiría a toda velocidad y parpadearía. */
+  animation-iteration-count: 1 !important;
   transition: none !important;
 }
 [data-switching] * {
