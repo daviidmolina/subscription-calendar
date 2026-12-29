@@ -126,7 +126,9 @@ export function keepPanelStill(field: HTMLElement, scroller: HTMLElement): void 
   const reveal = () => {
     const box = field.getBoundingClientRect();
     const view = scroller.getBoundingClientRect();
-    if (box.bottom > view.bottom - 12) scroller.scrollTop += box.bottom - view.bottom + 12;
+    // El teclado propio va por encima del contenido y tapa su parte baja.
+    const bottom = scroller.parentElement?.querySelector('[data-amount-pad]')?.getBoundingClientRect().top ?? view.bottom;
+    if (box.bottom > bottom - 12) scroller.scrollTop += box.bottom - bottom + 12;
     else if (box.top < view.top) scroller.scrollTop -= view.top - box.top + 12;
   };
   // Un campo de solo lectura no saca el teclado, así que la página no se mueve.
@@ -134,8 +136,8 @@ export function keepPanelStill(field: HTMLElement, scroller: HTMLElement): void 
     field.style.transform = 'translateY(-2000px)';
     requestAnimationFrame(() => (field.style.transform = ''));
   }
-  // El alto del panel cambia cuando termina de salir el teclado.
-  window.setTimeout(() => document.activeElement === field && reveal(), 400);
+  // El alto del panel cambia cuando termina de salir el teclado. El propio no lo cambia: basta con que ya esté puesto.
+  window.setTimeout(() => document.activeElement === field && reveal(), (field as HTMLInputElement).readOnly ? 0 : 400);
 }
 
 /** Con pantalla táctil, enfocar un campo saca el teclado y tapa medio panel: se espera a que la persona lo toque. */
